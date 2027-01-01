@@ -1,6 +1,17 @@
-import { FilterX, Plus, Search, Users } from 'lucide-react'
-import { Button, Input } from './ui'
-import type { VisitsFilter } from '../types'
+import { ArrowDownWideNarrow, FilterX, Plus, Search, Users } from 'lucide-react'
+import { Button, Input, Select } from './ui'
+import type { SortDirection, SortKey, VisitsFilter } from '../types'
+
+/** Opções de ordenação da grelha (valor = `chave:direção`). */
+const SORT_OPTIONS: Array<{ value: string; label: string }> = [
+  { value: 'dataVisita:desc', label: 'Data (mais recentes primeiro)' },
+  { value: 'dataVisita:asc', label: 'Data (mais antigas primeiro)' },
+  { value: 'nomeCliente:asc', label: 'Cliente (A–Z)' },
+  { value: 'nomeCliente:desc', label: 'Cliente (Z–A)' },
+  { value: 'resultado:asc', label: 'Resultado (A–Z)' },
+  { value: 'resultado:desc', label: 'Resultado (Z–A)' },
+  { value: 'updatedAt:desc', label: 'Atualizados mais recentemente' },
+]
 
 export function Toolbar({
   filter,
@@ -8,6 +19,9 @@ export function Toolbar({
   onClear,
   total,
   filtered,
+  sortKey,
+  sortDir,
+  onSortChange,
   onAddNew,
   onAdmin,
 }: {
@@ -16,6 +30,9 @@ export function Toolbar({
   onClear: () => void
   total: number
   filtered: number
+  sortKey: SortKey
+  sortDir: SortDirection
+  onSortChange: (key: SortKey, dir: SortDirection) => void
   onAddNew: () => void
   onAdmin?: () => void
 }) {
@@ -88,21 +105,43 @@ export function Toolbar({
           </label>
         </div>
 
-        {hasFilters ? (
-          <div className="mt-2 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span>
-              {filtered} {filtered === 1 ? 'resultado' : 'resultados'}
-            </span>
-            <button
-              type="button"
-              onClick={onClear}
-              className="inline-flex items-center gap-1 font-medium text-navy hover:underline dark:text-brand"
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+          <label className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+            <ArrowDownWideNarrow className="size-4 shrink-0" aria-hidden="true" />
+            <span className="whitespace-nowrap">Ordenar por</span>
+            <Select
+              aria-label="Ordenar por"
+              className="w-auto min-w-[200px] py-1.5 text-xs"
+              value={`${sortKey}:${sortDir}`}
+              onChange={(e) => {
+                const [key, dir] = e.target.value.split(':') as [SortKey, SortDirection]
+                onSortChange(key, dir)
+              }}
             >
-              <FilterX className="size-3.5" />
-              Limpar filtros
-            </button>
-          </div>
-        ) : null}
+              {SORT_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </Select>
+          </label>
+
+          {hasFilters ? (
+            <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span>
+                {filtered} {filtered === 1 ? 'resultado' : 'resultados'}
+              </span>
+              <button
+                type="button"
+                onClick={onClear}
+                className="inline-flex items-center gap-1 font-medium text-navy hover:underline dark:text-brand"
+              >
+                <FilterX className="size-3.5" />
+                Limpar filtros
+              </button>
+            </div>
+          ) : null}
+        </div>
       </div>
     </div>
   )

@@ -76,7 +76,8 @@ O **backend Supabase está criado, configurado e testado** (projeto `gestao-visi
 - **Cifragem ponta-a-ponta** (AES-256-GCM + RSA-OAEP-256) — o servidor guarda apenas texto cifrado.
 - Autenticação por email/palavra-passe (Supabase Auth), registo público **desativado**, criação **só por convite**, limite de **3 utilizadores** aplicado no backend.
 - **Menu do utilizador** (canto superior direito, após o login) com **“Alterar palavra-passe”** e **“Terminar sessão”**, e ecrã **“Definir nova palavra-passe”** quando se entra através de uma ligação de recuperação de email — sem afetar o E2EE (a chave de cifragem não é alterada).
-- Pesquisa, filtros (data, cliente, resultado), ordenação por colunas, total de registos.
+- Registos apresentados numa **grelha de cartões responsiva** (1 coluna no telemóvel, 2 em tablet, 3 em ecrãs largos), cada cartão com data, cliente, telefone, morada, resultado, observações e ações de editar/eliminar.
+- Pesquisa, filtros (data, cliente, resultado), ordenação (data, cliente, resultado, atualização), total de registos.
 - Indicadores de ligação e de sincronização, identificação do utilizador, modo claro/escuro.
 - **PWA** instalável (Android, iOS, Windows, macOS, Linux), com aviso offline.
 - Deteção de conflitos de edição simultânea; rotação de chaves; revogação de utilizadores.
@@ -487,7 +488,7 @@ npm run test:e2e    # Playwright contra a build em preview (ou E2E_BASE_URL)
 | Suite | Resultado |
 | --- | --- |
 | `tsc -b` (type-check) | ✅ 0 erros |
-| Vitest (`tests/crypto.test.ts`, `validation.test.ts`, `search.test.ts`, `visit-form.test.tsx`, `password-screens.test.tsx`, `user-menu.test.tsx`) | ✅ **36/36** em 6 ficheiros |
+| Vitest (`tests/crypto.test.ts`, `validation.test.ts`, `search.test.ts`, `visit-form.test.tsx`, `password-screens.test.tsx`, `user-menu.test.tsx`, `visits-grid.test.tsx`) | ✅ **40/40** em 7 ficheiros |
 | Vite build | ✅ `dist/` gerado (aviso informativo de chunk principal > 500 kB) |
 | Playwright E2E — projeto `chromium` (desktop), local (`vite preview`) | ✅ **4/4** |
 | Playwright E2E — projeto `mobile-chrome` (Pixel 7), local (`vite preview`) | ✅ **4/4** |

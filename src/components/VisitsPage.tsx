@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Toolbar } from './Toolbar'
-import { VisitsTable } from './VisitsTable'
+import { VisitsGrid } from './VisitsGrid'
 import { VisitForm } from './VisitForm'
 import { ConfirmDialog } from './ConfirmDialog'
 import { AdminPanel } from './AdminPanel'
@@ -49,13 +49,9 @@ export function VisitsPage({
     [filtered, sortKey, sortDir],
   )
 
-  function toggleSort(key: SortKey) {
-    if (key === sortKey) {
-      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
-    } else {
-      setSortKey(key)
-      setSortDir(key === 'dataVisita' || key === 'updatedAt' ? 'desc' : 'asc')
-    }
+  function changeSort(key: SortKey, dir: SortDirection) {
+    setSortKey(key)
+    setSortDir(dir)
   }
 
   function openNew() {
@@ -137,6 +133,9 @@ export function VisitsPage({
         onClear={() => setFilter(EMPTY_FILTER)}
         total={model.visits.length}
         filtered={sorted.length}
+        sortKey={sortKey}
+        sortDir={sortDir}
+        onSortChange={changeSort}
         onAddNew={openNew}
         onAdmin={isAdmin ? () => setAdminOpen(true) : undefined}
       />
@@ -159,14 +158,7 @@ export function VisitsPage({
 
       {model.loading ? <Spinner label="A carregar registos…" /> : null}
 
-      <VisitsTable
-        visits={sorted}
-        sortKey={sortKey}
-        sortDir={sortDir}
-        onSort={toggleSort}
-        onEdit={openEdit}
-        onDelete={setDeleting}
-      />
+      <VisitsGrid visits={sorted} onEdit={openEdit} onDelete={setDeleting} />
 
       {/* Formulário (adicionar/editar) */}
       <Modal
