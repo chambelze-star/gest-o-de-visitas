@@ -207,6 +207,35 @@ test('edição simultânea: conflito detetado e resolução por substituição',
   await ctxB.close()
 })
 
+test('exportação: descarrega ficheiro Excel (.xlsx) com os registos apresentados', async ({ page }) => {
+  await login(page)
+  await reachVisits(page)
+
+  const name = `Cliente Export E2E ${runId}`
+  await addVisit(page, name, { resultado: 'Para exportar', observacoes: 'Linha A\nLinha B' })
+  await expect(rowFor(page, name).first()).toBeVisible({ timeout: 15_000 })
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: 'Exportar Excel' }).click(),
+  ])
+  expect(download.suggestedFilename()).toMatch(/^visitas-\d{4}-\d{2}-\d{2}\.xlsx$/)
+
+  const filePath = await download.path()
+  const bytes = fs.readFileSync(filePath)
+  // Pacote ZIP (assinatura PK) com as partes de um .xlsx
+  expect(bytes.subarray(0, 4).toString('latin1')).toBe('PK\x03\x04')
+  const raw = bytes.toString('utf8')
+  expect(raw).toContain('[Content_Types].xml')
+  expect(raw).toContain('xl/workbook.xml')
+  expect(raw).toContain('xl/worksheets/sheet1.xml')
+  // A folha é guardada sem compressão: os valores exportados aparecem no ficheiro.
+  expect(raw).toContain('Data da visita')
+  expect(raw).toContain(name)
+  expect(raw).toContain('Para exportar')
+  expect(raw).toContain('Linha A\nLinha B')
+})
+
 test('administração: painel lista utilizador admin e dispositivos', async ({ page }) => {
   await login(page)
   await reachVisits(page)

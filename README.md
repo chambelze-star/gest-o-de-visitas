@@ -21,7 +21,7 @@ O **backend Supabase está criado, configurado e testado** (projeto `gestao-visi
 | URL Configuration do Auth | ✅ Site URL `https://chambelze-star.github.io/gest-o-de-visitas/`; Redirect URLs: `https://chambelze-star.github.io/gest-o-de-visitas/**`, `http://localhost:5173/**`, `http://127.0.0.1:5173/**` |
 | Edge Function secret `SITE_URL` | ✅ `https://chambelze-star.github.io/gest-o-de-visitas/` (usado no `redirectTo` dos convites) |
 | GitHub Pages | ✅ **Publicado** em <https://chambelze-star.github.io/gest-o-de-visitas/> — workflow `Deploy to GitHub Pages` concluído com sucesso (build + deploy); repo tornado público (GitHub Pages no plano Free exige repositório público) |
-| Testes E2E contra produção (GitHub Pages) | ✅ **8/8** (4 testes × `chromium` + `mobile-chrome`) com `E2E_BASE_URL=https://chambelze-star.github.io/gest-o-de-visitas/` |
+| Testes E2E contra produção (GitHub Pages) | ✅ **10/10** (5 testes × `chromium` + `mobile-chrome`, 1,0 min) com `E2E_BASE_URL=https://chambelze-star.github.io/gest-o-de-visitas/` |
 | Token pessoal Supabase usado no deploy por CLI | ✅ **Revogado** no dashboard em 2027-01-01 e removido de `.secrets/` (os deploys futuros exigem gerar um novo token temporário) |
 
 **Primeiro acesso (importante):**
@@ -341,7 +341,7 @@ Neste projeto, o `.env.local` (não versionado) já contém o URL e a publishabl
 | Supabase Auth → Redirect URLs | `https://chambelze-star.github.io/gest-o-de-visitas/**`, `http://localhost:5173/**`, `http://127.0.0.1:5173/**` |
 | Edge Function secret `SITE_URL` | `https://chambelze-star.github.io/gest-o-de-visitas/` |
 | Build publicado | `index.html` com `<meta http-equiv="Content-Security-Policy">`, `manifest.webmanifest`, `sw.js` e ícones servidos com HTTP 200 |
-| Testes E2E contra produção | **8/8** com `E2E_BASE_URL=https://chambelze-star.github.io/gest-o-de-visitas/` |
+| Testes E2E contra produção | **10/10** com `E2E_BASE_URL=https://chambelze-star.github.io/gest-o-de-visitas/` |
 
 **Como repetir a publicação noutro repositório/conta (ou republicar após alterações):**
 
@@ -492,20 +492,21 @@ npm run test:e2e    # Playwright contra a build em preview (ou E2E_BASE_URL)
 | `tsc -b` (type-check) | ✅ 0 erros |
 | Vitest (`tests/crypto.test.ts`, `validation.test.ts`, `search.test.ts`, `visit-form.test.tsx`, `password-screens.test.tsx`, `user-menu.test.tsx`, `visits-grid.test.tsx`, `xlsx.test.ts`) | ✅ **46/46** em 8 ficheiros |
 | Vite build | ✅ `dist/` gerado (aviso informativo de chunk principal > 500 kB) |
-| Playwright E2E — projeto `chromium` (desktop), local (`vite preview`) | ✅ **4/4** |
-| Playwright E2E — projeto `mobile-chrome` (Pixel 7), local (`vite preview`) | ✅ **4/4** |
-| Playwright E2E — produção GitHub Pages (`E2E_BASE_URL=https://chambelze-star.github.io/gest-o-de-visitas/`) | ✅ **8/8** (4 testes × `chromium` + `mobile-chrome`, 52,2 s; CSP de produção ativa) |
+| Playwright E2E — projeto `chromium` (desktop), local (`vite preview`) | ✅ **4/4** (execução anterior, com os 4 primeiros testes) |
+| Playwright E2E — projeto `mobile-chrome` (Pixel 7), local (`vite preview`) | ✅ **4/4** (execução anterior, com os 4 primeiros testes) |
+| Playwright E2E — produção GitHub Pages (`E2E_BASE_URL=https://chambelze-star.github.io/gest-o-de-visitas/`) | ✅ **10/10** (5 testes × `chromium` + `mobile-chrome`, 1,0 min; CSP de produção ativa; inclui a exportação Excel) |
 | Verificações REST/smoke via Node (`fetch`) | ✅ ver abaixo |
 | Publicação GitHub Pages (workflow run `53181565257`) | ✅ `build` + `deploy` com sucesso; `/`, `manifest.webmanifest`, `sw.js` e `icons/icon-192.png` → HTTP 200 |
 
 **Testes unitários de cifragem** (Web Crypto real do runtime, sem simulação): cifragem/decifragem de visitas, IV de 96 bits único por operação, deteção de integridade violada (AAD/versão/chave erradas), impossibilidade de decifrar com chave errada, distribuição RSA-OAEP-256 (`wrapKey`/`unwrapKey`), recuperação PBKDF2-SHA256 (600 000 iterações) e fingerprint SHA-256 da chave pública.
 
-**Testes E2E (Playwright, `tests/e2e/visits.spec.ts`)** — executados com o Supabase real, tanto contra a build de produção servida por `vite preview` (local) como contra a aplicação publicada no GitHub Pages (`E2E_BASE_URL=https://chambelze-star.github.io/gest-o-de-visitas/`; 8/8 nos dois projetos, com a CSP de produção ativa):
+**Testes E2E (Playwright, `tests/e2e/visits.spec.ts`)** — executados com o Supabase real, tanto contra a build de produção servida por `vite preview` (local) como contra a aplicação publicada no GitHub Pages (`E2E_BASE_URL=https://chambelze-star.github.io/gest-o-de-visitas/`; 10/10 na produção com os 5 testes, CSP de produção ativa):
 
 1. **Administrador: inicialização, criação, pesquisa e persistência** — login real, primeiro arranque (bootstrap da chave AES-256-GCM + código de recuperação), criação de visita (data pré-preenchida, telefone validado), pesquisa, persistência após `reload` (sessão + chave privada em IndexedDB).
 2. **Sincronização em tempo real entre dois dispositivos** — dois contextos de navegador independentes (dois dispositivos, cada um com o seu par RSA e `key_share` obtido via código de recuperação): criar em A → aparece em B sem recarregar; editar em B → A recebe; eliminar em A → desaparece em B (WebSockets Realtime + fetch + subscribe).
 3. **Edição simultânea: conflito detetado e resolução por substituição** — ambos abrem a mesma versão; A grava; B tenta gravar com versão antiga → diálogo “Conflito de edição” → “Substituir com a minha edição” → A recebe a versão de B.
-4. **Administração: painel lista utilizador admin e dispositivos** — Edge Function `admin-list-users` autenticada devolve o email; estado da chave e dispositivos pendentes visíveis.
+4. **Exportação: descarrega ficheiro Excel (.xlsx) com os registos apresentados** — clica em “Exportar Excel” e interceta o download real do Playwright: nome `visitas-AAAA-MM-DD.xlsx`, assinatura ZIP (`PK`), partes `[Content_Types].xml`/`xl/workbook.xml`/`xl/worksheets/sheet1.xml` e os valores do registo criado (nome, resultado e observações com várias linhas) presentes no ficheiro.
+5. **Administração: painel lista utilizador admin e dispositivos** — Edge Function `admin-list-users` autenticada devolve o email; estado da chave e dispositivos pendentes visíveis.
 
 Variáveis usadas (não versionadas): `E2E_EMAIL`, `E2E_PASSWORD`, `E2E_RECOVERY_FILE=.secrets/recovery-code.txt` (ou `E2E_RECOVERY_CODE`), `E2E_BASE_URL` opcional. Na primeira execução contra um projeto novo, o teste inicializa a cifragem e escreve o código de recuperação no ficheiro indicado; execuções seguintes lêem-no para autorizar os dispositivos de teste. Os testes são seriais (`workers: 1`) porque partilham o mesmo projeto real; quando `E2E_BASE_URL` não está definido, o `playwright.config.ts` arranca `npm run preview` automaticamente. Cada execução usa nomes de cliente únicos (sufixo `runId`) e, no fim, os registos/dispositivos de teste são limpos da BD (voltando a `visits=0`, `public_keys=0`, `key_shares=0`, `recovery_keys=1`, `key_state=1`).
 
