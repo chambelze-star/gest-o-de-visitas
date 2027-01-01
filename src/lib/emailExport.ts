@@ -12,7 +12,7 @@
  * O ficheiro contém os dados em texto simples (fora do E2EE): a interface
  * mostra um aviso claro antes de enviar.
  */
-import { FunctionsHttpError } from '@supabase/supabase-js'
+import { FunctionsHttpError, FunctionsRelayError } from '@supabase/supabase-js'
 import type { Visit } from '../types'
 import { getSupabase } from './supabase'
 import { buildVisitsXlsx, visitsXlsxFilename } from './xlsx'
@@ -49,14 +49,24 @@ export async function emailVisitsXlsx(
 
   if (error) {
     let message = 'Não foi possível enviar o email.'
-    if (error instanceof FunctionsHttpError) {
-      try {
-        const payload = (await error.context.json()) as { error?: unknown }
-        if (typeof payload?.error === 'string' && payload.error.trim()) message = payload.error
-        else if (error.context.status === 404) message = 'O serviço de envio de emails ainda não está publicado.'
-      } catch {
-        if (error.context.status === 404) message = 'O serviço de envio de emails ainda não está publicado.'
-        else if (error.context.status === 401) message = 'A sessão expirou. Volte a iniciar sessão.'
+    const response =
+      error instanceof FunctionsHttpError || error instanceof FunctionsRelayError
+        ? error.context
+        : null
+    if (response) {
+      if (response.status === 404) {
+        // Função ainda não publicada no projeto Supabase.
+        message = 'O serviço de envio de emails ainda não está publicado. Contacte o administrador.'
+      } else if (response.status === 401) {
+        message = 'A sessão expirou. Volte a iniciar sessão.'
+      } else {
+        try {
+          const payload = (await response.json()) as { error?: unknown }
+          if (typeof payload?.error === 'string' && payload.error.trim()) message = payload.error
+          else message = `Não foi possível enviar o email (erro ${response.status}). Tente novamente.`
+        } catch {
+          message = `Não foi possível enviar o email (erro ${response.status}). Tente novamente.`
+        }
       }
     } else {
       message = 'Não foi possível contactar o serviço de email. Verifique a ligação e tente novamente.'
