@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+/* Modo escuro controlado pela classe .dark no <html>. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --color-navy: #1b2a63;
+  --color-navy-dark: #101838;
+  --color-brand: #e8a11a;
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-slate-100 font-sans text-slate-900 antialiased;
+  }
+
+  .dark body {
+    @apply bg-slate-950 text-slate-100;
+  }
+
+  *:focus-visible {
+    @apply outline-2 outline-offset-2 outline-navy;
+  }
+
+  .dark *:focus-visible {
+    @apply outline-brand;
+  }
+}
+
+/* Barra de deslocamento discreta */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  @apply rounded-full bg-slate-300;
+}
+.dark ::-webkit-scrollbar-thumb {
+  @apply bg-slate-700;
+}
