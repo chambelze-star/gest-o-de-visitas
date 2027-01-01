@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Toolbar } from './Toolbar'
-import { VisitsGrid } from './VisitsGrid'
+import { VisitsTable } from './VisitsTable'
 import { VisitForm } from './VisitForm'
 import { ConfirmDialog } from './ConfirmDialog'
 import { AdminPanel } from './AdminPanel'
@@ -82,6 +82,16 @@ export function VisitsPage({
   function changeSort(key: SortKey, dir: SortDirection) {
     setSortKey(key)
     setSortDir(dir)
+  }
+
+  /** Clique no cabeçalho da coluna: alterna a direção se já for a coluna ativa. */
+  function toggleSort(key: SortKey) {
+    if (key === sortKey) {
+      setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
+    } else {
+      setSortKey(key)
+      setSortDir(key === 'dataVisita' || key === 'updatedAt' ? 'desc' : 'asc')
+    }
   }
 
   function openNew() {
@@ -213,7 +223,14 @@ export function VisitsPage({
 
       {model.loading ? <Spinner label="A carregar registos…" /> : null}
 
-      <VisitsGrid visits={sorted} onEdit={openEdit} onDelete={setDeleting} />
+      <VisitsTable
+        visits={sorted}
+        sortKey={sortKey}
+        sortDir={sortDir}
+        onSort={toggleSort}
+        onEdit={openEdit}
+        onDelete={setDeleting}
+      />
 
       {/* Formulário (adicionar/editar) */}
       <Modal
