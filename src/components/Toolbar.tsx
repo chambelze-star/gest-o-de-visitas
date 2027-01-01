@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, FileSpreadsheet, FilterX, Plus, Search, Users } from 'lucide-react'
+import { ArrowDownWideNarrow, FileSpreadsheet, FilterX, Mail, Plus, Search, Users } from 'lucide-react'
 import { Button, Input, Select } from './ui'
 import type { SortDirection, SortKey, VisitsFilter } from '../types'
 
@@ -23,6 +23,7 @@ export function Toolbar({
   sortDir,
   onSortChange,
   onExport,
+  onEmail,
   onAddNew,
   onAdmin,
 }: {
@@ -35,6 +36,7 @@ export function Toolbar({
   sortDir: SortDirection
   onSortChange: (key: SortKey, dir: SortDirection) => void
   onExport: () => void
+  onEmail: () => void
   onAddNew: () => void
   onAdmin?: () => void
 }) {
@@ -65,6 +67,15 @@ export function Toolbar({
         >
           <FileSpreadsheet className="size-4" />
           Exportar Excel
+        </Button>
+        <Button
+          variant="secondary"
+          onClick={onEmail}
+          disabled={filtered === 0}
+          title="Envia um ficheiro Excel (.xlsx) com os registos apresentados para o email da sua conta. O ficheiro segue em texto simples (fora do E2EE)."
+        >
+          <Mail className="size-4" />
+          Enviar por email
         </Button>
         <Button onClick={onAddNew}>
           <Plus className="size-4" />

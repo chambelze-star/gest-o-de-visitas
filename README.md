@@ -15,6 +15,7 @@ O **backend Supabase está criado, configurado e testado** (projeto `gestao-visi
 | Esquema, RLS e Realtime (`0001`–`0003`) | ✅ Aplicados; 6 tabelas com RLS, 22 políticas, `visits` na publicação `supabase_realtime` |
 | Privilégios mínimos | ✅ `anon` sem privilégios em tabelas; `authenticated` só `SELECT/INSERT/UPDATE/DELETE`; `TRUNCATE/REFERENCES/TRIGGER` revogados |
 | Edge Functions (`admin-invite`, `admin-revoke`, `admin-list-users`) | ✅ Publicadas com `--no-verify-jwt` e autenticação própria por utilizador + perfil admin |
+| Edge Function `send-visits-email` (enviar grelha por email) | ⏳ Código pronto em `supabase/functions/send-visits-email/`; **falta publicar a função** e configurar um fornecedor de email (`BREVO_API_KEY` ou `RESEND_API_KEY` + `EMAIL_FROM`) — ver secções 6 e 10 |
 | Autenticação | ✅ Email/palavra-passe; **registo público desativado**, confirmação de email ligada, linking manual e sign-ins anónimos desligados |
 | Administrador inicial | ✅ Conta criada e confirmada (email em `.secrets/supabase-project.txt`; a palavra-passe não é escrita na documentação) |
 | Cifragem inicializada | ✅ Versão de chave 1; código de recuperação guardado em `.secrets/recovery-code.txt` (não versionado) |
@@ -79,6 +80,7 @@ O **backend Supabase está criado, configurado e testado** (projeto `gestao-visi
 - Registos apresentados numa **grelha de cartões responsiva** (1 coluna no telemóvel, 2 em tablet, 3 em ecrãs largos), cada cartão com data, cliente, telefone, morada, resultado, observações e ações de editar/eliminar.
 - Pesquisa, filtros (data, cliente, resultado), ordenação (data, cliente, resultado, atualização), total de registos.
 - **Exportar Excel (`.xlsx`)**: botão na barra de ferramentas que descarrega os registos atualmente apresentados (filtrados e ordenados) num ficheiro Excel real (`visitas-AAAA-MM-DD.xlsx`, folha “Visitas”, cabeçalho fixo, filtro automático e colunas dimensionadas). O ficheiro é gerado **inteiramente no navegador** (ZIP + XML sem dependências externas, sem enviar dados para servidor nenhum). ⚠️ O ficheiro exportado contém os dados em **texto simples** — guarde-o em segurança e elimine-o quando já não precisar.
+- **Enviar por email**: botão que envia esse mesmo ficheiro Excel para o **email da conta com sessão iniciada** (o destinatário é obtido no servidor a partir da sessão — nunca é indicado pelo cliente). Pede confirmação prévia com aviso de que o ficheiro segue em texto simples. Usa a Edge Function `send-visits-email`, que valida sessão/perfil ativo, nome e assinatura do `.xlsx`, tamanho máximo (~5 MB) e aplica um intervalo mínimo de 1 minuto entre envios. Requer um fornecedor de email configurado (ver secção 6, ponto 4) e a função publicada (ver secção 10).
 - Indicadores de ligação e de sincronização, identificação do utilizador, modo claro/escuro.
 - **PWA** instalável (Android, iOS, Windows, macOS, Linux), com aviso offline.
 - Deteção de conflitos de edição simultânea; rotação de chaves; revogação de utilizadores.
@@ -155,7 +157,8 @@ gestao-visitas/
 │   └── functions/
 │       ├── admin-invite/     # convidar utilizador (service_role, servidor)
 │       ├── admin-revoke/     # revogar utilizador
-│       └── admin-list-users/ # listar emails (painel admin)
+│       ├── admin-list-users/ # listar emails (painel admin)
+│       └── send-visits-email/ # enviar grelha (.xlsx) para o email da conta
 ├── .github/workflows/deploy.yml
 ├── tests/
 │   ├── crypto.test.ts
@@ -271,6 +274,15 @@ group by grantee;
    - O serviço de email **incorporado** do Supabase é só para testes: envia no máximo **2 emails por hora** (partilhados por todos os tipos de email) e **só entrega a endereços da equipa da organização**; para outros endereços (p. ex. `@hotmail.com`, `@gmail.com`) o email nunca chega ou o pedido devolve `429 over_email_send_rate_limit`.
    - Configure um **SMTP próprio** (qualquer fornecedor com plano gratuito, p. ex. Brevo — `smtp-relay.brevo.com`, porta 587, login + chave SMTP, remetente verificado; ou o SMTP do Gmail com palavra-passe de aplicação). Ao guardar no dashboard, o limite sobe para 30 emails/hora e o envio passa a funcionar para qualquer destinatário.
    - Sem SMTP próprio, os convites e os emails de recuperação **não são entregues**; nesse caso, crie/atualize a palavra-passe do utilizador diretamente no dashboard (Authentication → Users) ou no SQL Editor.
+5. **Envio da grelha por email (botão “Enviar por email”)** — a Edge Function `send-visits-email` usa uma **API de email transacional** (não o SMTP do Auth). Escolha um fornecedor gratuito:
+   - **Brevo** (recomendado; plano gratuito ~300 emails/dia): crie conta em <https://www.brevo.com>, confirme o **remetente** (Senders → adicionar e verificar o email, p. ex. o do administrador ou um Gmail) e crie uma **API key** (SMTP & API → API keys).
+   - **Resend** (alternativa): API key em <https://resend.com> e um domínio verificado para o remetente (`EMAIL_FROM`).
+   - Em **Edge Functions → Secrets** (ou com a CLI) defina:
+     - `EMAIL_FROM` = endereço remetente verificado no fornecedor;
+     - `EMAIL_FROM_NAME` = (opcional) nome apresentado, p. ex. `Gestão de Visitas`;
+     - `BREVO_API_KEY` = chave da Brevo **ou** `RESEND_API_KEY` = chave da Resend.
+   - Publique a função (ver secção 10): `supabase functions deploy send-visits-email ...`.
+   - Enquanto não estiver configurada, o botão mostra um erro claro (“O envio de email ainda não está configurado…”).
 
 > O limite máximo de 3 utilizadores e a desativação do registo público são aplicados no backend (trigger `profiles_user_limit` + definição de autenticação + Edge Function `admin-invite`), não apenas na interface.
 
@@ -367,7 +379,13 @@ As Edge Functions já estão publicadas no projeto. Para as republicar após alt
 export SUPABASE_ACCESS_TOKEN=...
 supabase functions deploy admin-invite admin-revoke admin-list-users \
   --remote=<project-ref> --use-api --no-verify-jwt --yes
+
+# Envio da grelha por email (depois de definir EMAIL_FROM + BREVO_API_KEY ou RESEND_API_KEY nos Secrets):
+supabase functions deploy send-visits-email \
+  --remote=<project-ref> --use-api --no-verify-jwt --yes
 ```
+
+> As três funções de administração já estão publicadas no projeto; a `send-visits-email` ainda **não** foi publicada. O `--no-verify-jwt` é seguro porque cada função valida o utilizador com `auth.getUser()`; a `send-visits-email` usa sempre `user.email` como destinatário.
 
 O `--no-verify-jwt` é intencional: cada função valida o utilizador com `auth.getUser()` e exige perfil `admin` ativo; sem `Authorization` válido respondem `401`. Não é necessário fazer `supabase login` nem `supabase link` quando se passa `--remote=<ref>`. (Se usar o editor do dashboard, desligue **Verify JWT with legacy secret** nas definições de cada função.)
 
@@ -462,7 +480,8 @@ Para 3 utilizadores, estes limites são amplamente suficientes. **Não ative ser
 - **Comprometimento do navegador/dispositivo**: um dispositivo com malware pode ler os dados decifrados em memória. As chaves privadas vivem em IndexedDB como `CryptoKey` (não em texto simples).
 - **Phishing/CSRF na autenticação**: mitigado pelo fluxo PKCE e confirmação de email.
 - **Adjacente ao E2EE**: o servidor nunca vê texto simples, mas vê metadados (quando/quem editou).
-- **Exportação Excel**: o botão “Exportar Excel” gera o ficheiro **no próprio dispositivo** (nada é enviado para o servidor), mas o `.xlsx` descarregado contém os dados em **texto simples**, fora do E2EE. Guarde-o apenas em locais seguros, não o envie por email/chat e elimine-o quando deixar de ser necessário.
+- **Exportação Excel**: o botão “Exportar Excel” gera o ficheiro **no próprio dispositivo**, mas o `.xlsx` descarregado contém os dados em **texto simples**, fora do E2EE. Guarde-o apenas em locais seguros, não o envie por email/chat e elimine-o quando deixar de ser necessário.
+- **Envio por email**: o botão “Enviar por email” entrega o `.xlsx` em texto simples na caixa de correio da própria conta (o email não é cifrado ponta-a-ponta; passa pelo fornecedor Brevo/Resend e fica retido no servidor de correio). O destinatário é sempre o email da conta autenticada, o envio é confirmado previamente na interface e limitado a 1 por minuto; ainda assim, é uma saída deliberada do perímetro E2EE — use apenas quando necessário e apague o email depois.
 - **RGPD**: a cifragem **não é garantia absoluta** de conformidade com o RGPD. Aplique adicionalmente minimização de dados, eliminação atempada e controlo de acesso.
 
 ---
@@ -490,7 +509,7 @@ npm run test:e2e    # Playwright contra a build em preview (ou E2E_BASE_URL)
 | Suite | Resultado |
 | --- | --- |
 | `tsc -b` (type-check) | ✅ 0 erros |
-| Vitest (`tests/crypto.test.ts`, `validation.test.ts`, `search.test.ts`, `visit-form.test.tsx`, `password-screens.test.tsx`, `user-menu.test.tsx`, `visits-grid.test.tsx`, `xlsx.test.ts`) | ✅ **46/46** em 8 ficheiros |
+| Vitest (`tests/crypto.test.ts`, `validation.test.ts`, `search.test.ts`, `visit-form.test.tsx`, `password-screens.test.tsx`, `user-menu.test.tsx`, `visits-grid.test.tsx`, `xlsx.test.ts`, `email-export.test.ts`) | ✅ **50/50** em 9 ficheiros |
 | Vite build | ✅ `dist/` gerado (aviso informativo de chunk principal > 500 kB) |
 | Playwright E2E — projeto `chromium` (desktop), local (`vite preview`) | ✅ **4/4** (execução anterior, com os 4 primeiros testes) |
 | Playwright E2E — projeto `mobile-chrome` (Pixel 7), local (`vite preview`) | ✅ **4/4** (execução anterior, com os 4 primeiros testes) |
@@ -531,6 +550,7 @@ Variáveis usadas (não versionadas): `E2E_EMAIL`, `E2E_PASSWORD`, `E2E_RECOVERY
 - **Limite de 3 utilizadores** ponta-a-ponta (o trigger e a Edge Function estão aplicados e revistos, mas não foi criado um 3.º/4.º utilizador real).
 - **Instalação PWA** em dispositivos reais (Android/iOS/desktop) — manifest, ícones e service worker existem e são servidos, mas a instalação não foi testada num dispositivo físico.
 - **Offline/reconexão** (perda de rede, aviso offline, refetch automático ao reconectar) — a lógica existe (`useOnline`, `createVisitsChannel`, refetch em `SUBSCRIBED`), mas não há teste E2E que corte a rede.
+- **Envio da grelha por email (botão “Enviar por email”)** — interface, validação e Edge Function `send-visits-email` implementadas e cobertas por testes unitários (`tests/email-export.test.ts`, botão em `tests/visits-grid.test.tsx`), mas a função **ainda não foi publicada** e não há fornecedor de email configurado; o envio real (Brevo/Resend) não foi verificado ponta-a-ponta.
 - **Entrega real de emails de convite/recuperação** — depende de configurar um SMTP próprio (ver secção 6, ponto 4); com o SMTP incorporado do Supabase os emails só chegam a endereços da equipa e estão limitados a 2/hora. O ecrã “Definir nova palavra-passe” após a ligação de recuperação, o menu do utilizador e o diálogo “Alterar palavra-passe” estão implementados e cobertos por testes unitários (`tests/password-screens.test.tsx`, `tests/user-menu.test.tsx`), mas o fluxo completo com um email real ainda não foi verificado ponta-a-ponta.
 
 > A publicação no GitHub Pages, a CSP em produção, o `base: './'` em subcaminho e os testes E2E contra o URL público **já foram verificados** (ver secção 10 e “Resultados reais”).

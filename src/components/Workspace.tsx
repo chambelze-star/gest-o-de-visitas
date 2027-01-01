@@ -53,7 +53,15 @@ export function Workspace({
       body = <AwaitAuthorization crypto={crypto} />
       break
     case 'ready':
-      body = <VisitsPage model={visits} isAdmin={auth.isAdmin} crypto={crypto} currentUserId={user.id} />
+      body = (
+        <VisitsPage
+          model={visits}
+          isAdmin={auth.isAdmin}
+          crypto={crypto}
+          currentUserId={user.id}
+          userEmail={user.email ?? '—'}
+        />
+      )
       break
   }
 

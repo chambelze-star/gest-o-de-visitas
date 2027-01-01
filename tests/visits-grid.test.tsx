@@ -85,6 +85,7 @@ describe('Toolbar — ordenação e exportação', () => {
     sortDir: 'desc' as const,
     onSortChange: () => {},
     onExport: () => {},
+    onEmail: () => {},
     onAddNew: () => {},
   }
 
@@ -108,5 +109,17 @@ describe('Toolbar — ordenação e exportação', () => {
 
     rerender(<Toolbar {...baseProps} filtered={0} onExport={onExport} />)
     expect(screen.getByRole('button', { name: 'Exportar Excel' })).toBeDisabled()
+  })
+
+  it('botão “Enviar por email” chama onEmail e fica desativado sem registos', () => {
+    const onEmail = vi.fn()
+    const { rerender } = render(<Toolbar {...baseProps} onEmail={onEmail} />)
+    const button = screen.getByRole('button', { name: 'Enviar por email' })
+    expect(button).toBeEnabled()
+    fireEvent.click(button)
+    expect(onEmail).toHaveBeenCalledTimes(1)
+
+    rerender(<Toolbar {...baseProps} filtered={0} onEmail={onEmail} />)
+    expect(screen.getByRole('button', { name: 'Enviar por email' })).toBeDisabled()
   })
 })

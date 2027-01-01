@@ -8,6 +8,7 @@ import { AdminPanel } from './AdminPanel'
 import { Button, Modal, Spinner } from './ui'
 import { filterVisits, sortVisits } from '../lib/search'
 import { downloadVisitsXlsx } from '../lib/xlsx'
+import { emailVisitsXlsx } from '../lib/emailExport'
 import type { SortDirection, SortKey, Visit, VisitPlain, VisitsFilter } from '../types'
 import type { UseVisitsApi } from '../hooks/useVisits'
 import type { useCryptoSession } from '../hooks/useCryptoSession'
@@ -25,11 +26,13 @@ export function VisitsPage({
   isAdmin,
   crypto,
   currentUserId,
+  userEmail,
 }: {
   model: UseVisitsApi
   isAdmin: boolean
   crypto: ReturnType<typeof useCryptoSession>
   currentUserId: string
+  userEmail: string
 }) {
   const [filter, setFilter] = useState<VisitsFilter>(EMPTY_FILTER)
   const [sortKey, setSortKey] = useState<SortKey>('dataVisita')
@@ -43,6 +46,32 @@ export function VisitsPage({
 
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  const [emailOpen, setEmailOpen] = useState(false)
+  const [emailBusy, setEmailBusy] = useState(false)
+  const [emailMessage, setEmailMessage] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null)
+
+  async function handleEmail() {
+    setEmailBusy(true)
+    setEmailMessage(null)
+    try {
+      const res = await emailVisitsXlsx(sorted)
+      setEmailOpen(false)
+      const n = res.count === 1 ? '1 registo' : `${res.count} registos`
+      setEmailMessage({
+        tone: 'ok',
+        text: `Ficheiro Excel com ${n} enviado para ${res.email || userEmail}. O email pode demorar alguns minutos a chegar; verifique também a pasta de spam.`,
+      })
+    } catch (e) {
+      setEmailOpen(false)
+      setEmailMessage({
+        tone: 'err',
+        text: e instanceof Error ? e.message : 'Não foi possível enviar o email.',
+      })
+    } finally {
+      setEmailBusy(false)
+    }
+  }
 
   const filtered = useMemo(() => filterVisits(model.visits, filter), [model.visits, filter])
   const sorted = useMemo(
@@ -138,6 +167,10 @@ export function VisitsPage({
         sortDir={sortDir}
         onSortChange={changeSort}
         onExport={() => downloadVisitsXlsx(sorted)}
+        onEmail={() => {
+          setEmailMessage(null)
+          setEmailOpen(true)
+        }}
         onAddNew={openNew}
         onAdmin={isAdmin ? () => setAdminOpen(true) : undefined}
       />
@@ -155,6 +188,26 @@ export function VisitsPage({
       {error ? (
         <div className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-900/30 dark:text-rose-300">
           {error}
+        </div>
+      ) : null}
+
+      {emailMessage ? (
+        <div
+          role="status"
+          className={
+            emailMessage.tone === 'ok'
+              ? 'flex items-start justify-between gap-3 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
+              : 'flex items-start justify-between gap-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-900/30 dark:text-rose-300'
+          }
+        >
+          <span>{emailMessage.text}</span>
+          <button
+            type="button"
+            onClick={() => setEmailMessage(null)}
+            className="shrink-0 font-medium underline"
+          >
+            Fechar
+          </button>
         </div>
       ) : null}
 
@@ -180,6 +233,18 @@ export function VisitsPage({
       >
         <VisitForm initial={editing} onSubmit={(plain) => void handleSubmit(plain)} />
       </Modal>
+
+      {/* Confirmar envio por email */}
+      <ConfirmDialog
+        open={emailOpen}
+        title="Enviar grelha por email"
+        message={`Vai enviar um ficheiro Excel (.xlsx) com ${sorted.length} ${sorted.length === 1 ? 'registo' : 'registos'} (os que estão apresentados na grelha) para o email da sua conta: ${userEmail}. Atenção: o ficheiro contém os dados em texto simples e o email não é cifrado ponta-a-ponta — quem tiver acesso à caixa de correio poderá ler os dados.`}
+        confirmLabel="Enviar para o meu email"
+        tone="primary"
+        busy={emailBusy}
+        onCancel={() => setEmailOpen(false)}
+        onConfirm={() => void handleEmail()}
+      />
 
       {/* Confirmar eliminação */}
       <ConfirmDialog
