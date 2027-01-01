@@ -8,7 +8,7 @@ Aplicação web **PWA** para a gestão de visitas a clientes, partilhada por um 
 
 ## Estado atual da configuração
 
-O **backend Supabase já está criado, configurado e testado** (projeto `gestao-visitas`, ref. `eoubpagksgakeobfgxpl`, região West EU — Paris, plano Free):
+O **backend Supabase está criado, configurado e testado** (projeto `gestao-visitas`, ref. `eoubpagksgakeobfgxpl`, região West EU — Paris, plano Free) e a **aplicação está publicada no GitHub Pages** em <https://chambelze-star.github.io/gest-o-de-visitas/> (repositório público `chambelze-star/gest-o-de-visitas`, workflow GitHub Actions `Deploy to GitHub Pages`):
 
 | Item | Estado |
 | --- | --- |
@@ -18,14 +18,16 @@ O **backend Supabase já está criado, configurado e testado** (projeto `gestao-
 | Autenticação | ✅ Email/palavra-passe; **registo público desativado**, confirmação de email ligada, linking manual e sign-ins anónimos desligados |
 | Administrador inicial | ✅ Conta criada e confirmada (email em `.secrets/supabase-project.txt`; a palavra-passe não é escrita na documentação) |
 | Cifragem inicializada | ✅ Versão de chave 1; código de recuperação guardado em `.secrets/recovery-code.txt` (não versionado) |
-| URL Configuration do Auth | ⏳ `http://localhost:5173` e `http://127.0.0.1:5173/**` — **atualizar para o URL do GitHub Pages** depois de publicar |
-| GitHub Pages | ⏳ **Não publicado** (sem autorização/acesso ao GitHub); ver [secção 10](#10-publicar-no-github-pages) |
+| URL Configuration do Auth | ✅ Site URL `https://chambelze-star.github.io/gest-o-de-visitas/`; Redirect URLs: `https://chambelze-star.github.io/gest-o-de-visitas/**`, `http://localhost:5173/**`, `http://127.0.0.1:5173/**` |
+| Edge Function secret `SITE_URL` | ✅ `https://chambelze-star.github.io/gest-o-de-visitas/` (usado no `redirectTo` dos convites) |
+| GitHub Pages | ✅ **Publicado** em <https://chambelze-star.github.io/gest-o-de-visitas/> — workflow `Deploy to GitHub Pages` concluído com sucesso (build + deploy); repo tornado público (GitHub Pages no plano Free exige repositório público) |
+| Testes E2E contra produção (GitHub Pages) | ✅ **8/8** (4 testes × `chromium` + `mobile-chrome`) com `E2E_BASE_URL=https://chambelze-star.github.io/gest-o-de-visitas/` |
 | Token pessoal Supabase usado no deploy por CLI | ✅ **Revogado** no dashboard em 2027-01-01 e removido de `.secrets/` (os deploys futuros exigem gerar um novo token temporário) |
 
 **Primeiro acesso (importante):**
 
-1. Abra a aplicação (`npm run dev` → <http://localhost:5173>).
-2. Inicie sessão com o email/senha do administrador guardados em `.secrets/supabase-project.txt`.
+1. Abra a aplicação publicada em <https://chambelze-star.github.io/gest-o-de-visitas/> (ou, em desenvolvimento, `npm run dev` → <http://localhost:5173>).
+2. Inicie sessão com o email/senha do administrador guardados em `.secrets/supabase-project.txt` (recomenda-se alterar a palavra-passe após o primeiro login).
 3. A conta aparece em **“A aguardar autorização”** (não há dispositivos com chave). Clique em **“Tenho um código de recuperação”** e introduza o código de `.secrets/recovery-code.txt` (uma linha, 29 caracteres). Isto autoriza este dispositivo.
 4. **Altere a palavra-passe** (dashboard Supabase → Authentication → Users, ou fluxo “Esqueci-me da palavra-passe”).
 5. Em **Administração → Renovar chave** (`Renovar chave`), gere uma **nova versão de chave e um novo código de recuperação**. Guarde-o num gestor de palavras-passe/cofre e elimine a pasta `.secrets/` (e o token) quando já não precisar dela.
@@ -259,9 +261,9 @@ group by grantee;
    - **Allow new users to sign up**: **DESLIGADO** (registo público desativado — obrigatório).
    - **Allow manual linking** e **Allow anonymous sign-ins**: **DESLIGADOS**.
 2. **Authentication → URL Configuration**:
-   - **Site URL**: o URL de produção (p. ex. `https://<utilizador>.github.io/gestao-visitas/`). Enquanto não publicar, está `http://localhost:5173`.
-   - **Redirect URLs**: o mesmo URL de produção com `/**` e, para desenvolvimento, `http://localhost:5173/**` e `http://127.0.0.1:5173/**`.
-3. **Edge Functions → Secrets**: crie `SITE_URL` com o URL de produção (usado no `redirectTo` dos convites por email). Está atualmente `http://localhost:5173` — **atualize após publicar**.
+   - **Site URL**: `https://chambelze-star.github.io/gest-o-de-visitas/` (já configurado; use o URL da sua própria publicação se alojar noutro sítio).
+   - **Redirect URLs**: `https://chambelze-star.github.io/gest-o-de-visitas/**`, `http://localhost:5173/**` e `http://127.0.0.1:5173/**` (já configurado).
+3. **Edge Functions → Secrets**: `SITE_URL` está definido como `https://chambelze-star.github.io/gest-o-de-visitas/` (usado no `redirectTo` dos convites por email). Se publicar noutro URL, atualize este segredo.
 
 > O limite máximo de 3 utilizadores e a desativação do registo público são aplicados no backend (trigger `profiles_user_limit` + definição de autenticação + Edge Function `admin-invite`), não apenas na interface.
 
@@ -316,20 +318,36 @@ Neste projeto, o `.env.local` (não versionado) já contém o URL e a publishabl
 
 ## 10. Publicar no GitHub Pages
 
-> ⏳ **Ainda não publicado.** O projeto foi construído e testado localmente; a publicação no GitHub Pages requer autorização explícita e acesso à conta GitHub (não há `git`/`gh` instalados nesta máquina nem sessão GitHub no navegador). O repositório de trabalho local encontrado em `gestão-de-visitas/` aponta para `github.com/chambelze-star/gest-o-de-visitas` mas não contém o código da aplicação.
+> ✅ **Publicado.** A aplicação está em **<https://chambelze-star.github.io/gest-o-de-visitas/>**, servida pelo GitHub Pages a partir do repositório público **`chambelze-star/gest-o-de-visitas`** (branch `main`) através do workflow **`.github/workflows/deploy.yml`** (“Deploy to GitHub Pages”), que terminou com sucesso (build + deploy). O repositório foi tornado público porque o GitHub Pages no plano Free só está disponível em repositórios públicos (o código-fonte fica visível; os dados dos clientes continuam apenas no Supabase, cifrados, e nenhum segredo é versionado).
 
-1. Crie um repositório no GitHub (público ou privado com Pages) e faça `git push` do código — **nunca** commite `.env.local`, `.secrets/`, `dist/`, `node_modules/` nem `test-results/` (já estão no `.gitignore`).
+**O que já está configurado:**
+
+| Item | Valor |
+| --- | --- |
+| URL publicado | `https://chambelze-star.github.io/gest-o-de-visitas/` |
+| Repositório | `https://github.com/chambelze-star/gest-o-de-visitas` (público, branch `main`) |
+| Actions secrets | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (apenas chaves públicas) |
+| Pages | `Settings → Pages → Source: GitHub Actions`; HTTPS forçado |
+| Supabase Auth → Site URL | `https://chambelze-star.github.io/gest-o-de-visitas/` |
+| Supabase Auth → Redirect URLs | `https://chambelze-star.github.io/gest-o-de-visitas/**`, `http://localhost:5173/**`, `http://127.0.0.1:5173/**` |
+| Edge Function secret `SITE_URL` | `https://chambelze-star.github.io/gest-o-de-visitas/` |
+| Build publicado | `index.html` com `<meta http-equiv="Content-Security-Policy">`, `manifest.webmanifest`, `sw.js` e ícones servidos com HTTP 200 |
+| Testes E2E contra produção | **8/8** com `E2E_BASE_URL=https://chambelze-star.github.io/gest-o-de-visitas/` |
+
+**Como repetir a publicação noutro repositório/conta (ou republicar após alterações):**
+
+1. Crie um repositório no GitHub (público para Pages no plano Free) e faça `git push` do código para `main` — **nunca** commite `.env.local`, `.secrets/`, `dist/`, `node_modules/`, `test-results/` nem `playwright-report/` (já estão no `.gitignore`).
 2. Em **Settings → Secrets and variables → Actions → New repository secret**, adicione:
    - `VITE_SUPABASE_URL` = `https://eoubpagksgakeobfgxpl.supabase.co`
    - `VITE_SUPABASE_ANON_KEY` = `sb_publishable_cUUP5cBHusr6F49GQ7DB0g_Cl6LJ68o`
-3. Ative o Pages em **Settings → Pages → Source: GitHub Actions**.
-4. Faça `git push` para `main`. O workflow `.github/workflows/deploy.yml` corre `npm ci`, `npm run check` e publica `dist/` automaticamente.
-5. **Depois de publicado**, atualize:
-   - Supabase → Authentication → URL Configuration: **Site URL** = `https://<utilizador>.github.io/<repo>/` e adicione `<url>/**` a **Redirect URLs**;
-   - Supabase → Edge Functions → Secrets: `SITE_URL` = `https://<utilizador>.github.io/<repo>` (para os links de convite apontarem para a app publicada);
+3. Ative o Pages em **Settings → Pages → Source: GitHub Actions** (ou via API: `POST /repos/<owner>/<repo>/pages` com `{"build_type":"workflow"}`).
+4. Faça `git push` para `main` (ou **Actions → Deploy to GitHub Pages → Run workflow**). O workflow `.github/workflows/deploy.yml` corre `npm ci` e `npm run build` (com as variáveis dos secrets) e publica `dist/` automaticamente. Cada novo `push` para `main` volta a publicar.
+5. Se usar outro URL, atualize:
+   - Supabase → Authentication → URL Configuration: **Site URL** = `https://<utilizador>.github.io/<repo>/` e adicione `https://<utilizador>.github.io/<repo>/**` a **Redirect URLs**;
+   - Supabase → Edge Functions → Secrets: `SITE_URL` = `https://<utilizador>.github.io/<repo>/` (para os links de convite apontarem para a app publicada);
    - Opcional: voltar a correr os testes E2E contra produção com `E2E_BASE_URL=https://<utilizador>.github.io/<repo>/`.
 
-> O `base: './'` no `vite.config.ts` e os caminhos relativos no manifest/SW garantem o funcionamento em `https://<utilizador>.github.io/<repo>/`.
+> O `base: './'` no `vite.config.ts` e os caminhos relativos no manifest/SW garantem o funcionamento em `https://<utilizador>.github.io/<repo>/` (sem 404 em subcaminhos). Os testes E2E usam `page.goto('./')` e nomes de cliente únicos por execução (`runId`) para poderem correr contra o URL público e contra uma BD com registos anteriores.
 
 > O GitHub guarda **apenas o código-fonte e recursos estáticos**. Os dados dos clientes ficam no Supabase, cifrados. Um novo deploy só é necessário quando o **código** muda — nunca quando adiciona/edita visitas.
 
@@ -464,20 +482,22 @@ npm run test:e2e    # Playwright contra a build em preview (ou E2E_BASE_URL)
 | `tsc -b` (type-check) | ✅ 0 erros |
 | Vitest (`tests/crypto.test.ts`, `validation.test.ts`, `search.test.ts`, `visit-form.test.tsx`) | ✅ **25/25** em 4 ficheiros |
 | Vite build | ✅ `dist/` gerado (aviso informativo de chunk principal > 500 kB) |
-| Playwright E2E — projeto `chromium` (desktop) | ✅ **4/4** |
-| Playwright E2E — projeto `mobile-chrome` (Pixel 7) | ✅ **4/4** |
+| Playwright E2E — projeto `chromium` (desktop), local (`vite preview`) | ✅ **4/4** |
+| Playwright E2E — projeto `mobile-chrome` (Pixel 7), local (`vite preview`) | ✅ **4/4** |
+| Playwright E2E — produção GitHub Pages (`E2E_BASE_URL=https://chambelze-star.github.io/gest-o-de-visitas/`) | ✅ **8/8** (4 testes × `chromium` + `mobile-chrome`, 52,2 s; CSP de produção ativa) |
 | Verificações REST/smoke via Node (`fetch`) | ✅ ver abaixo |
+| Publicação GitHub Pages (workflow run `53181565257`) | ✅ `build` + `deploy` com sucesso; `/`, `manifest.webmanifest`, `sw.js` e `icons/icon-192.png` → HTTP 200 |
 
 **Testes unitários de cifragem** (Web Crypto real do runtime, sem simulação): cifragem/decifragem de visitas, IV de 96 bits único por operação, deteção de integridade violada (AAD/versão/chave erradas), impossibilidade de decifrar com chave errada, distribuição RSA-OAEP-256 (`wrapKey`/`unwrapKey`), recuperação PBKDF2-SHA256 (600 000 iterações) e fingerprint SHA-256 da chave pública.
 
-**Testes E2E (Playwright, `tests/e2e/visits.spec.ts`)** — executados contra a build de produção servida por `vite preview` ligada ao Supabase real:
+**Testes E2E (Playwright, `tests/e2e/visits.spec.ts`)** — executados com o Supabase real, tanto contra a build de produção servida por `vite preview` (local) como contra a aplicação publicada no GitHub Pages (`E2E_BASE_URL=https://chambelze-star.github.io/gest-o-de-visitas/`; 8/8 nos dois projetos, com a CSP de produção ativa):
 
 1. **Administrador: inicialização, criação, pesquisa e persistência** — login real, primeiro arranque (bootstrap da chave AES-256-GCM + código de recuperação), criação de visita (data pré-preenchida, telefone validado), pesquisa, persistência após `reload` (sessão + chave privada em IndexedDB).
 2. **Sincronização em tempo real entre dois dispositivos** — dois contextos de navegador independentes (dois dispositivos, cada um com o seu par RSA e `key_share` obtido via código de recuperação): criar em A → aparece em B sem recarregar; editar em B → A recebe; eliminar em A → desaparece em B (WebSockets Realtime + fetch + subscribe).
 3. **Edição simultânea: conflito detetado e resolução por substituição** — ambos abrem a mesma versão; A grava; B tenta gravar com versão antiga → diálogo “Conflito de edição” → “Substituir com a minha edição” → A recebe a versão de B.
 4. **Administração: painel lista utilizador admin e dispositivos** — Edge Function `admin-list-users` autenticada devolve o email; estado da chave e dispositivos pendentes visíveis.
 
-Variáveis usadas (não versionadas): `E2E_EMAIL`, `E2E_PASSWORD`, `E2E_RECOVERY_FILE=.secrets/recovery-code.txt` (ou `E2E_RECOVERY_CODE`), `E2E_BASE_URL` opcional. Na primeira execução contra um projeto novo, o teste inicializa a cifragem e escreve o código de recuperação no ficheiro indicado; execuções seguintes lêem-no para autorizar os dispositivos de teste. Os testes são seriais (`workers: 1`) porque partilham o mesmo projeto real; o `playwright.config.ts` arranca `npm run preview` automaticamente.
+Variáveis usadas (não versionadas): `E2E_EMAIL`, `E2E_PASSWORD`, `E2E_RECOVERY_FILE=.secrets/recovery-code.txt` (ou `E2E_RECOVERY_CODE`), `E2E_BASE_URL` opcional. Na primeira execução contra um projeto novo, o teste inicializa a cifragem e escreve o código de recuperação no ficheiro indicado; execuções seguintes lêem-no para autorizar os dispositivos de teste. Os testes são seriais (`workers: 1`) porque partilham o mesmo projeto real; quando `E2E_BASE_URL` não está definido, o `playwright.config.ts` arranca `npm run preview` automaticamente. Cada execução usa nomes de cliente únicos (sufixo `runId`) e, no fim, os registos/dispositivos de teste são limpos da BD (voltando a `visits=0`, `public_keys=0`, `key_shares=0`, `recovery_keys=1`, `key_state=1`).
 
 **Smoke tests REST (Node `fetch` contra o projeto real):**
 
@@ -501,7 +521,8 @@ Variáveis usadas (não versionadas): `E2E_EMAIL`, `E2E_PASSWORD`, `E2E_RECOVERY
 - **Instalação PWA** em dispositivos reais (Android/iOS/desktop) — manifest, ícones e service worker existem e são servidos, mas a instalação não foi testada num dispositivo físico.
 - **Offline/reconexão** (perda de rede, aviso offline, refetch automático ao reconectar) — a lógica existe (`useOnline`, `createVisitsChannel`, refetch em `SUBSCRIBED`), mas não há teste E2E que corte a rede.
 - **Fluxo “Esqueci-me da palavra-passe”** e reset de palavra-passe (deve restabelecer apenas o login, nunca o E2EE).
-- **Publicação no GitHub Pages** (CSP em produção, base relativa, E2E contra o URL público) — o deploy ainda não foi feito.
+
+> A publicação no GitHub Pages, a CSP em produção, o `base: './'` em subcaminho e os testes E2E contra o URL público **já foram verificados** (ver secção 10 e “Resultados reais”).
 
 ---
 

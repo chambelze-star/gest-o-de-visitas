@@ -30,8 +30,12 @@ function readRecovery(): string | undefined {
 
 let recoveryCode: string | undefined = readRecovery()
 
+// Sufixo único por execução (os testes podem correr contra uma BD com registos anteriores).
+const runId = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`
+
 async function login(page: Page) {
-  await page.goto('/')
+  // './' resolve relativamente a baseURL (funciona em / e em /gest-o-de-visitas/ no GitHub Pages).
+  await page.goto('./')
   await page.getByLabel('Email').fill(email!)
   await page.getByLabel('Palavra-passe').fill(password!)
   await page.getByRole('button', { name: 'Iniciar sessão' }).click()
@@ -103,7 +107,8 @@ test('administrador: inicialização, criação, pesquisa e persistência', asyn
   await login(page)
   await reachVisits(page)
 
-  const name = 'Cliente de Teste E2E'
+  // Nome único por execução para não colidir com registos de execuções anteriores.
+  const name = `Cliente de Teste E2E ${runId}`
   await addVisit(page, name, {
     resultado: 'Visita agendada',
     observacoes: 'Primeira linha\nSegunda linha',
@@ -137,7 +142,7 @@ test('sincronização em tempo real entre dois dispositivos', async ({ browser }
   const b = ctxB.pages()[0]!
 
   // Criar em A -> aparece em B sem recarregar (WebSocket Realtime).
-  const name = 'Cliente Sync E2E'
+  const name = `Cliente Sync E2E ${runId}`
   await addVisit(a, name, { resultado: 'Criado em A' })
   await expect(rowFor(b, name).first()).toBeVisible({ timeout: 20_000 })
 
@@ -167,7 +172,7 @@ test('edição simultânea: conflito detetado e resolução por substituição',
   const a = ctxA.pages()[0]!
   const b = ctxB.pages()[0]!
 
-  const name = 'Cliente Conflito E2E'
+  const name = `Cliente Conflito E2E ${runId}`
   await addVisit(a, name, { resultado: 'Original' })
   await expect(rowFor(b, name).first()).toBeVisible({ timeout: 20_000 })
 
