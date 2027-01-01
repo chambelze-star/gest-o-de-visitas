@@ -29,7 +29,7 @@ O **backend Supabase está criado, configurado e testado** (projeto `gestao-visi
 1. Abra a aplicação publicada em <https://chambelze-star.github.io/gest-o-de-visitas/> (ou, em desenvolvimento, `npm run dev` → <http://localhost:5173>).
 2. Inicie sessão com o email/senha do administrador guardados em `.secrets/supabase-project.txt` (recomenda-se alterar a palavra-passe após o primeiro login).
 3. A conta aparece em **“A aguardar autorização”** (não há dispositivos com chave). Clique em **“Tenho um código de recuperação”** e introduza o código de `.secrets/recovery-code.txt` (uma linha, 29 caracteres). Isto autoriza este dispositivo.
-4. **Altere a palavra-passe** (dashboard Supabase → Authentication → Users, ou fluxo “Esqueci-me da palavra-passe”).
+4. **Altere a palavra-passe** na própria app (ícone de chave 🔑 **“Alterar palavra-passe”** na barra superior) ou no dashboard Supabase → Authentication → Users.
 5. Em **Administração → Renovar chave** (`Renovar chave`), gere uma **nova versão de chave e um novo código de recuperação**. Guarde-o num gestor de palavras-passe/cofre e elimine a pasta `.secrets/` (e o token) quando já não precisar dela.
 
 > Os ficheiros `.env.local` e `.secrets/` estão no `.gitignore`. Nunca os publique nem os inclua em capturas de ecrã. O código de recuperação e a palavra-passe são segredos reais.
@@ -75,6 +75,7 @@ O **backend Supabase está criado, configurado e testado** (projeto `gestao-visi
 - **Sincronização em tempo real** entre os três utilizadores (Fetch + Publish/Subscribe via Supabase Realtime/WebSockets), sem recarregar a página.
 - **Cifragem ponta-a-ponta** (AES-256-GCM + RSA-OAEP-256) — o servidor guarda apenas texto cifrado.
 - Autenticação por email/palavra-passe (Supabase Auth), registo público **desativado**, criação **só por convite**, limite de **3 utilizadores** aplicado no backend.
+- **Alterar palavra-passe** dentro da aplicação (botão na barra superior) e ecrã **“Definir nova palavra-passe”** quando se entra através de uma ligação de recuperação de email — sem afetar o E2EE (a chave de cifragem não é alterada).
 - Pesquisa, filtros (data, cliente, resultado), ordenação por colunas, total de registos.
 - Indicadores de ligação e de sincronização, identificação do utilizador, modo claro/escuro.
 - **PWA** instalável (Android, iOS, Windows, macOS, Linux), com aviso offline.
@@ -264,6 +265,10 @@ group by grantee;
    - **Site URL**: `https://chambelze-star.github.io/gest-o-de-visitas/` (já configurado; use o URL da sua própria publicação se alojar noutro sítio).
    - **Redirect URLs**: `https://chambelze-star.github.io/gest-o-de-visitas/**`, `http://localhost:5173/**` e `http://127.0.0.1:5173/**` (já configurado).
 3. **Edge Functions → Secrets**: `SITE_URL` está definido como `https://chambelze-star.github.io/gest-o-de-visitas/` (usado no `redirectTo` dos convites por email). Se publicar noutro URL, atualize este segredo.
+4. **Authentication → Emails → SMTP Settings (obrigatório para convites e recuperação de palavra-passe reais)**:
+   - O serviço de email **incorporado** do Supabase é só para testes: envia no máximo **2 emails por hora** (partilhados por todos os tipos de email) e **só entrega a endereços da equipa da organização**; para outros endereços (p. ex. `@hotmail.com`, `@gmail.com`) o email nunca chega ou o pedido devolve `429 over_email_send_rate_limit`.
+   - Configure um **SMTP próprio** (qualquer fornecedor com plano gratuito, p. ex. Brevo — `smtp-relay.brevo.com`, porta 587, login + chave SMTP, remetente verificado; ou o SMTP do Gmail com palavra-passe de aplicação). Ao guardar no dashboard, o limite sobe para 30 emails/hora e o envio passa a funcionar para qualquer destinatário.
+   - Sem SMTP próprio, os convites e os emails de recuperação **não são entregues**; nesse caso, crie/atualize a palavra-passe do utilizador diretamente no dashboard (Authentication → Users) ou no SQL Editor.
 
 > O limite máximo de 3 utilizadores e a desativação do registo público são aplicados no backend (trigger `profiles_user_limit` + definição de autenticação + Edge Function `admin-invite`), não apenas na interface.
 
@@ -279,6 +284,8 @@ Como o registo público está desativado, os utilizadores são criados **apenas 
 **Opção B — via dashboard do Supabase:**
 1. **Authentication → Users → Add user → Invite user**, e indique o email.
 2. O convidado recebe um email e define a sua palavra-passe.
+
+> ⚠️ O email de convite/recuperação só é entregue depois de configurar um **SMTP próprio** (ver ponto 4 da secção 6). Enquanto usar o SMTP incorporado do Supabase, o convidado não recebe o email: crie o utilizador com **Add user → Create new user** (definindo uma palavra-passe temporária e marcando *Auto Confirm User*) ou defina/altere a palavra-passe em **Authentication → Users**. Qualquer utilizador autenticado pode depois alterar a sua própria palavra-passe na app (ícone de chave 🔑 na barra superior).
 
 > **Nota importante**: o **primeiro** utilizador criado torna-se automaticamente **administrador** (o trigger `handle_new_user` atribui `role = 'admin'` ao primeiro perfil). No projeto já configurado, o administrador inicial foi criado diretamente em **Authentication → Users → Add user** (com *Auto confirm user*), pelo que não precisa de convite. Se pretender alterar papéis manualmente, execute no SQL Editor:
 > ```sql
@@ -480,7 +487,7 @@ npm run test:e2e    # Playwright contra a build em preview (ou E2E_BASE_URL)
 | Suite | Resultado |
 | --- | --- |
 | `tsc -b` (type-check) | ✅ 0 erros |
-| Vitest (`tests/crypto.test.ts`, `validation.test.ts`, `search.test.ts`, `visit-form.test.tsx`) | ✅ **25/25** em 4 ficheiros |
+| Vitest (`tests/crypto.test.ts`, `validation.test.ts`, `search.test.ts`, `visit-form.test.tsx`, `password-screens.test.tsx`) | ✅ **32/32** em 5 ficheiros |
 | Vite build | ✅ `dist/` gerado (aviso informativo de chunk principal > 500 kB) |
 | Playwright E2E — projeto `chromium` (desktop), local (`vite preview`) | ✅ **4/4** |
 | Playwright E2E — projeto `mobile-chrome` (Pixel 7), local (`vite preview`) | ✅ **4/4** |
@@ -520,7 +527,7 @@ Variáveis usadas (não versionadas): `E2E_EMAIL`, `E2E_PASSWORD`, `E2E_RECOVERY
 - **Limite de 3 utilizadores** ponta-a-ponta (o trigger e a Edge Function estão aplicados e revistos, mas não foi criado um 3.º/4.º utilizador real).
 - **Instalação PWA** em dispositivos reais (Android/iOS/desktop) — manifest, ícones e service worker existem e são servidos, mas a instalação não foi testada num dispositivo físico.
 - **Offline/reconexão** (perda de rede, aviso offline, refetch automático ao reconectar) — a lógica existe (`useOnline`, `createVisitsChannel`, refetch em `SUBSCRIBED`), mas não há teste E2E que corte a rede.
-- **Fluxo “Esqueci-me da palavra-passe”** e reset de palavra-passe (deve restabelecer apenas o login, nunca o E2EE).
+- **Entrega real de emails de convite/recuperação** — depende de configurar um SMTP próprio (ver secção 6, ponto 4); com o SMTP incorporado do Supabase os emails só chegam a endereços da equipa e estão limitados a 2/hora. O ecrã “Definir nova palavra-passe” após a ligação de recuperação e o diálogo “Alterar palavra-passe” estão implementados e cobertos por testes unitários (`tests/password-screens.test.tsx`), mas o fluxo completo com um email real ainda não foi verificado ponta-a-ponta.
 
 > A publicação no GitHub Pages, a CSP em produção, o `base: './'` em subcaminho e os testes E2E contra o URL público **já foram verificados** (ver secção 10 e “Resultados reais”).
 

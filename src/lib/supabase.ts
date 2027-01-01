@@ -6,7 +6,7 @@
  * Edge Functions (ver `supabase/functions/`).
  */
 import { createClient } from '@supabase/supabase-js'
-import type { Session, SupabaseClient, User } from '@supabase/supabase-js'
+import type { AuthChangeEvent, Session, SupabaseClient, User } from '@supabase/supabase-js'
 import { authRedirectUrl, getEnv } from '../config/env'
 
 let _client: SupabaseClient | null = null
@@ -57,8 +57,10 @@ export async function updatePassword(newPassword: string) {
   return getSupabase().auth.updateUser({ password: newPassword })
 }
 
-export function onAuthStateChange(callback: (session: Session | null) => void) {
-  return getSupabase().auth.onAuthStateChange((_event, session) => callback(session))
+export function onAuthStateChange(
+  callback: (event: AuthChangeEvent, session: Session | null) => void,
+) {
+  return getSupabase().auth.onAuthStateChange((event, session) => callback(event, session))
 }
 
 /** Resolve o email do utilizador a partir do token JWT da sessão (sem chamadas extra). */

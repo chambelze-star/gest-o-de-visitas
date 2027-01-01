@@ -13,6 +13,30 @@ import type { Profile } from '../types'
 
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn'
 
+/**
+ * Sinaliza que a sessão atual veio de uma ligação de recuperação de palavra-passe
+ * e que o utilizador ainda tem de definir uma nova palavra-passe. Guardado em
+ * sessionStorage para sobreviver a um recarregamento da página.
+ */
+const RECOVERY_FLAG_KEY = 'visitas-recuperacao-palavra-passe'
+
+function readRecoveryFlag(): boolean {
+  try {
+    return window.sessionStorage.getItem(RECOVERY_FLAG_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeRecoveryFlag(active: boolean): void {
+  try {
+    if (active) window.sessionStorage.setItem(RECOVERY_FLAG_KEY, '1')
+    else window.sessionStorage.removeItem(RECOVERY_FLAG_KEY)
+  } catch {
+    /* sessionStorage indisponível */
+  }
+}
+
 function translateError(message: string): string {
   const m = message.toLowerCase()
   if (m.includes('invalid login credentials') || m.includes('invalid_credentials')) {
@@ -22,6 +46,7 @@ function translateError(message: string): string {
   if (m.includes('user') && m.includes('not found')) return 'Não existe nenhuma conta com este email.'
   if (m.includes('rate limit') || m.includes('too many')) return 'Demasiadas tentativas. Aguarde um pouco e tente novamente.'
   if (m.includes('password') && m.includes('weak')) return 'A palavra-passe é demasiado fraca.'
+  if (m.includes('should be different')) return 'A nova palavra-passe tem de ser diferente da anterior.'
   return 'Ocorreu um erro de autenticação.'
 }
 
@@ -30,6 +55,7 @@ export function useAuth() {
   const [profile, setProfile] = useState<Profile | null>(null)
   const [status, setStatus] = useState<AuthStatus>('loading')
   const [error, setError] = useState<string | null>(null)
+  const [passwordRecovery, setPasswordRecovery] = useState<boolean>(readRecoveryFlag)
 
   const loadProfile = useCallback(async (u: User) => {
     try {
@@ -45,13 +71,29 @@ export function useAuth() {
       const u = await getCurrentUser()
       if (!active) return
       setUser(u)
-      if (u) await loadProfile(u)
+      if (u) {
+        await loadProfile(u)
+      } else {
+        // Sem sessão não há recuperação pendente.
+        writeRecoveryFlag(false)
+        setPasswordRecovery(false)
+      }
       setStatus(u ? 'signedIn' : 'signedOut')
     })()
 
-    const { data } = onAuthStateChange((session) => {
+    const { data } = onAuthStateChange((event, session) => {
       const u = session?.user ?? null
       setUser(u)
+      if (event === 'PASSWORD_RECOVERY' && u) {
+        // Chegou através da ligação de recuperação: pedir nova palavra-passe
+        // antes de deixar entrar (o E2EE não é afetado).
+        writeRecoveryFlag(true)
+        setPasswordRecovery(true)
+      }
+      if (event === 'SIGNED_OUT' || !u) {
+        writeRecoveryFlag(false)
+        setPasswordRecovery(false)
+      }
       if (u) {
         void loadProfile(u)
         setStatus('signedIn')
@@ -79,6 +121,8 @@ export function useAuth() {
 
   const logout = useCallback(async () => {
     await supabaseSignOut()
+    writeRecoveryFlag(false)
+    setPasswordRecovery(false)
     setUser(null)
     setProfile(null)
   }, [])
@@ -90,7 +134,11 @@ export function useAuth() {
 
   const changePassword = useCallback(async (newPassword: string): Promise<string | null> => {
     const { error } = await updatePassword(newPassword)
-    return error ? translateError(error.message) : null
+    if (error) return translateError(error.message)
+    // Concluída a recuperação (ou alteração normal): deixar de pedir nova palavra-passe.
+    writeRecoveryFlag(false)
+    setPasswordRecovery(false)
+    return null
   }, [])
 
   const clearError = useCallback(() => setError(null), [])
@@ -107,5 +155,6 @@ export function useAuth() {
     clearError,
     isAdmin: profile?.role === 'admin',
     isActive: profile?.is_active === true,
+    passwordRecovery,
   }
 }

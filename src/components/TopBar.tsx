@@ -1,4 +1,4 @@
-import { ArrowDownToLine, LogOut, Moon, Sun } from 'lucide-react'
+import { ArrowDownToLine, KeyRound, LogOut, Moon, Sun } from 'lucide-react'
 import type { SyncState } from '../types'
 import type { Theme } from '../hooks/useTheme'
 import { Badge, IconButton } from './ui'
@@ -24,6 +24,7 @@ export function TopBar({
   email,
   isAdmin,
   logout,
+  onChangePassword,
   theme,
   toggleTheme,
   online,
@@ -34,6 +35,7 @@ export function TopBar({
   email: string
   isAdmin: boolean
   logout: () => void
+  onChangePassword: () => void
   theme: Theme
   toggleTheme: () => void
   online: boolean
@@ -64,6 +66,10 @@ export function TopBar({
               <ArrowDownToLine className="size-5" />
             </IconButton>
           ) : null}
+
+          <IconButton label="Alterar palavra-passe" onClick={onChangePassword}>
+            <KeyRound className="size-5" />
+          </IconButton>
 
           <IconButton label="Alternar tema" onClick={toggleTheme}>
             {theme === 'dark' ? <Sun className="size-5" /> : <Moon className="size-5" />}

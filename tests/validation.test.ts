@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { todayIso, validateDate, validatePhone, validateRequired } from '../src/lib/validation'
+import {
+  todayIso,
+  validateDate,
+  validatePassword,
+  validatePasswordConfirmation,
+  validatePhone,
+  validateRequired,
+} from '../src/lib/validation'
 
 describe('validatePhone', () => {
   it('aceita números portugueses válidos', () => {
@@ -34,5 +41,21 @@ describe('validateDate / todayIso', () => {
 
   it('devolve a data de hoje no formato correto', () => {
     expect(todayIso()).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+})
+
+describe('validatePassword / validatePasswordConfirmation', () => {
+  it('exige pelo menos 8 carateres', () => {
+    expect(validatePassword('')).toBe('A palavra-passe deve ter pelo menos 8 carateres.')
+    expect(validatePassword('1234567')).toBe('A palavra-passe deve ter pelo menos 8 carateres.')
+    expect(validatePassword('12345678')).toBeUndefined()
+    expect(validatePassword('uma-palavra-passe-longa')).toBeUndefined()
+  })
+
+  it('exige que a confirmação coincida', () => {
+    expect(validatePasswordConfirmation('12345678', '12345678')).toBeUndefined()
+    expect(validatePasswordConfirmation('12345678', '87654321')).toBe(
+      'As palavras-passe não coincidem.',
+    )
   })
 })

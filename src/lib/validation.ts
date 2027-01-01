@@ -35,6 +35,21 @@ export function validateDate(value: string): string | undefined {
   return undefined
 }
 
+export const MIN_PASSWORD_LENGTH = 8
+
+/** Valida a nova palavra-passe (usada ao recuperar ou alterar a palavra-passe). */
+export function validatePassword(password: string): string | undefined {
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    return `A palavra-passe deve ter pelo menos ${MIN_PASSWORD_LENGTH} carateres.`
+  }
+  return undefined
+}
+
+export function validatePasswordConfirmation(password: string, confirmation: string): string | undefined {
+  if (password !== confirmation) return 'As palavras-passe não coincidem.'
+  return undefined
+}
+
 /** Data de hoje no formato `yyyy-mm-dd` (fuso horário local). */
 export function todayIso(): string {
   const now = new Date()

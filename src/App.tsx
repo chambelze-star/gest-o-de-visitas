@@ -3,6 +3,7 @@ import { useAuth } from './hooks/useAuth'
 import { useTheme } from './hooks/useTheme'
 import { Spinner } from './components/ui'
 import { LoginScreen } from './components/LoginScreen'
+import { SetPasswordScreen } from './components/SetPasswordScreen'
 import { NoAccessScreen } from './components/NoAccessScreen'
 import { SetupScreen } from './components/SetupScreen'
 import { Workspace } from './components/Workspace'
@@ -27,7 +28,16 @@ export default function App() {
     return <LoginScreen auth={auth} theme={theme} toggleTheme={toggle} />
   }
 
-  if (!auth.user || !auth.profile) {
+  if (!auth.user) {
+    return <NoAccessScreen auth={auth} />
+  }
+
+  // Sessão obtida por ligação de recuperação: exigir nova palavra-passe antes de entrar.
+  if (auth.passwordRecovery) {
+    return <SetPasswordScreen auth={auth} theme={theme} toggleTheme={toggle} />
+  }
+
+  if (!auth.profile) {
     return <NoAccessScreen auth={auth} />
   }
 

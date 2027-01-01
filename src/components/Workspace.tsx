@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { useAuth } from '../hooks/useAuth'
 import type { Theme } from '../hooks/useTheme'
 import { useCryptoSession } from '../hooks/useCryptoSession'
@@ -6,6 +7,7 @@ import { useOnline } from '../hooks/useOnline'
 import { useVisits } from '../hooks/useVisits'
 import { Spinner } from './ui'
 import { TopBar } from './TopBar'
+import { ChangePasswordModal } from './ChangePasswordModal'
 import { SetupCrypto } from './SetupCrypto'
 import { AwaitAuthorization } from './AwaitAuthorization'
 import { VisitsPage } from './VisitsPage'
@@ -25,6 +27,7 @@ export function Workspace({
   const online = useOnline()
   const install = useInstallPrompt()
   const visits = useVisits(crypto.sharedKey, crypto.keyVersion, user.id, crypto.reloadForVersion)
+  const [passwordOpen, setPasswordOpen] = useState(false)
 
   let body: React.ReactNode
   switch (crypto.phase) {
@@ -60,6 +63,7 @@ export function Workspace({
         email={user.email ?? '—'}
         isAdmin={auth.isAdmin}
         logout={() => void auth.logout()}
+        onChangePassword={() => setPasswordOpen(true)}
         theme={theme}
         toggleTheme={toggleTheme}
         online={online}
@@ -76,6 +80,8 @@ export function Workspace({
       ) : null}
 
       <main className="mx-auto max-w-6xl px-3 pb-20 pt-6 sm:px-6">{body}</main>
+
+      <ChangePasswordModal open={passwordOpen} onClose={() => setPasswordOpen(false)} auth={auth} />
     </div>
   )
 }
