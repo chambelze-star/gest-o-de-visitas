@@ -78,6 +78,7 @@ O **backend Supabase está criado, configurado e testado** (projeto `gestao-visi
 - **Menu do utilizador** (canto superior direito, após o login) com **“Alterar palavra-passe”** e **“Terminar sessão”**, e ecrã **“Definir nova palavra-passe”** quando se entra através de uma ligação de recuperação de email — sem afetar o E2EE (a chave de cifragem não é alterada).
 - Registos apresentados numa **grelha de cartões responsiva** (1 coluna no telemóvel, 2 em tablet, 3 em ecrãs largos), cada cartão com data, cliente, telefone, morada, resultado, observações e ações de editar/eliminar.
 - Pesquisa, filtros (data, cliente, resultado), ordenação (data, cliente, resultado, atualização), total de registos.
+- **Exportar Excel (`.xlsx`)**: botão na barra de ferramentas que descarrega os registos atualmente apresentados (filtrados e ordenados) num ficheiro Excel real (`visitas-AAAA-MM-DD.xlsx`, folha “Visitas”, cabeçalho fixo, filtro automático e colunas dimensionadas). O ficheiro é gerado **inteiramente no navegador** (ZIP + XML sem dependências externas, sem enviar dados para servidor nenhum). ⚠️ O ficheiro exportado contém os dados em **texto simples** — guarde-o em segurança e elimine-o quando já não precisar.
 - Indicadores de ligação e de sincronização, identificação do utilizador, modo claro/escuro.
 - **PWA** instalável (Android, iOS, Windows, macOS, Linux), com aviso offline.
 - Deteção de conflitos de edição simultânea; rotação de chaves; revogação de utilizadores.
@@ -461,6 +462,7 @@ Para 3 utilizadores, estes limites são amplamente suficientes. **Não ative ser
 - **Comprometimento do navegador/dispositivo**: um dispositivo com malware pode ler os dados decifrados em memória. As chaves privadas vivem em IndexedDB como `CryptoKey` (não em texto simples).
 - **Phishing/CSRF na autenticação**: mitigado pelo fluxo PKCE e confirmação de email.
 - **Adjacente ao E2EE**: o servidor nunca vê texto simples, mas vê metadados (quando/quem editou).
+- **Exportação Excel**: o botão “Exportar Excel” gera o ficheiro **no próprio dispositivo** (nada é enviado para o servidor), mas o `.xlsx` descarregado contém os dados em **texto simples**, fora do E2EE. Guarde-o apenas em locais seguros, não o envie por email/chat e elimine-o quando deixar de ser necessário.
 - **RGPD**: a cifragem **não é garantia absoluta** de conformidade com o RGPD. Aplique adicionalmente minimização de dados, eliminação atempada e controlo de acesso.
 
 ---
@@ -488,7 +490,7 @@ npm run test:e2e    # Playwright contra a build em preview (ou E2E_BASE_URL)
 | Suite | Resultado |
 | --- | --- |
 | `tsc -b` (type-check) | ✅ 0 erros |
-| Vitest (`tests/crypto.test.ts`, `validation.test.ts`, `search.test.ts`, `visit-form.test.tsx`, `password-screens.test.tsx`, `user-menu.test.tsx`, `visits-grid.test.tsx`) | ✅ **40/40** em 7 ficheiros |
+| Vitest (`tests/crypto.test.ts`, `validation.test.ts`, `search.test.ts`, `visit-form.test.tsx`, `password-screens.test.tsx`, `user-menu.test.tsx`, `visits-grid.test.tsx`, `xlsx.test.ts`) | ✅ **46/46** em 8 ficheiros |
 | Vite build | ✅ `dist/` gerado (aviso informativo de chunk principal > 500 kB) |
 | Playwright E2E — projeto `chromium` (desktop), local (`vite preview`) | ✅ **4/4** |
 | Playwright E2E — projeto `mobile-chrome` (Pixel 7), local (`vite preview`) | ✅ **4/4** |

@@ -7,6 +7,7 @@ import { ConfirmDialog } from './ConfirmDialog'
 import { AdminPanel } from './AdminPanel'
 import { Button, Modal, Spinner } from './ui'
 import { filterVisits, sortVisits } from '../lib/search'
+import { downloadVisitsXlsx } from '../lib/xlsx'
 import type { SortDirection, SortKey, Visit, VisitPlain, VisitsFilter } from '../types'
 import type { UseVisitsApi } from '../hooks/useVisits'
 import type { useCryptoSession } from '../hooks/useCryptoSession'
@@ -136,6 +137,7 @@ export function VisitsPage({
         sortKey={sortKey}
         sortDir={sortDir}
         onSortChange={changeSort}
+        onExport={() => downloadVisitsXlsx(sorted)}
         onAddNew={openNew}
         onAdmin={isAdmin ? () => setAdminOpen(true) : undefined}
       />

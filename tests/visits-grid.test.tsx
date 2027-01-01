@@ -73,28 +73,40 @@ describe('VisitsGrid (grelha de registos)', () => {
   })
 })
 
-describe('Toolbar — ordenação', () => {
+describe('Toolbar — ordenação e exportação', () => {
   const filter: VisitsFilter = { query: '', dataInicio: '', dataFim: '', nome: '', resultado: '' }
+  const baseProps = {
+    filter,
+    onChange: () => {},
+    onClear: () => {},
+    total: 2,
+    filtered: 2,
+    sortKey: 'dataVisita' as const,
+    sortDir: 'desc' as const,
+    onSortChange: () => {},
+    onExport: () => {},
+    onAddNew: () => {},
+  }
 
   it('envia a chave e a direção escolhidas', () => {
     const onSortChange = vi.fn()
-    render(
-      <Toolbar
-        filter={filter}
-        onChange={() => {}}
-        onClear={() => {}}
-        total={2}
-        filtered={2}
-        sortKey="dataVisita"
-        sortDir="desc"
-        onSortChange={onSortChange}
-        onAddNew={() => {}}
-      />,
-    )
+    render(<Toolbar {...baseProps} onSortChange={onSortChange} />)
 
     const select = screen.getByLabelText('Ordenar por')
     expect(select).toHaveValue('dataVisita:desc')
     fireEvent.change(select, { target: { value: 'nomeCliente:asc' } })
     expect(onSortChange).toHaveBeenCalledWith('nomeCliente', 'asc')
+  })
+
+  it('botão “Exportar Excel” chama onExport e fica desativado sem registos', () => {
+    const onExport = vi.fn()
+    const { rerender } = render(<Toolbar {...baseProps} onExport={onExport} />)
+    const button = screen.getByRole('button', { name: 'Exportar Excel' })
+    expect(button).toBeEnabled()
+    fireEvent.click(button)
+    expect(onExport).toHaveBeenCalledTimes(1)
+
+    rerender(<Toolbar {...baseProps} filtered={0} onExport={onExport} />)
+    expect(screen.getByRole('button', { name: 'Exportar Excel' })).toBeDisabled()
   })
 })

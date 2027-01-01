@@ -1,4 +1,4 @@
-import { ArrowDownWideNarrow, FilterX, Plus, Search, Users } from 'lucide-react'
+import { ArrowDownWideNarrow, FileSpreadsheet, FilterX, Plus, Search, Users } from 'lucide-react'
 import { Button, Input, Select } from './ui'
 import type { SortDirection, SortKey, VisitsFilter } from '../types'
 
@@ -22,6 +22,7 @@ export function Toolbar({
   sortKey,
   sortDir,
   onSortChange,
+  onExport,
   onAddNew,
   onAdmin,
 }: {
@@ -33,6 +34,7 @@ export function Toolbar({
   sortKey: SortKey
   sortDir: SortDirection
   onSortChange: (key: SortKey, dir: SortDirection) => void
+  onExport: () => void
   onAddNew: () => void
   onAdmin?: () => void
 }) {
@@ -55,6 +57,15 @@ export function Toolbar({
             Administração
           </Button>
         ) : null}
+        <Button
+          variant="secondary"
+          onClick={onExport}
+          disabled={filtered === 0}
+          title="Descarrega um ficheiro Excel (.xlsx) com os registos apresentados. O ficheiro contém os dados em texto simples — guarde-o em segurança."
+        >
+          <FileSpreadsheet className="size-4" />
+          Exportar Excel
+        </Button>
         <Button onClick={onAddNew}>
           <Plus className="size-4" />
           Adicionar visita
