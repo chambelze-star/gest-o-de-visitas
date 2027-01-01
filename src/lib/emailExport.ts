@@ -69,7 +69,8 @@ export async function emailVisitsXlsx(
         }
       }
     } else {
-      message = 'Não foi possível contactar o serviço de email. Verifique a ligação e tente novamente.'
+      message =
+        'Não foi possível contactar o serviço de email. Verifique a ligação e tente novamente; se o problema persistir, o serviço pode ainda não estar publicado.'
     }
     throw new Error(message)
   }
