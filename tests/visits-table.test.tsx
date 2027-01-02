@@ -20,7 +20,7 @@ function visit(over: Partial<Visit> & { data?: Partial<Visit['data']> } = {}): V
       nomeCliente: 'Henrique Rocha',
       telefone: '931234567',
       morada: 'Rua da Esquina',
-      resultado: 'Comprou',
+      resultado: 'Sim',
       observacoes: 'Cliente interessado',
       ...data,
     },
@@ -44,7 +44,7 @@ describe('VisitsTable (tabela de registos)', () => {
           visit(),
           visit({
             id: 'v2',
-            data: { nomeCliente: 'Ana Silva', resultado: 'Voltar a contactar', observacoes: '' },
+            data: { nomeCliente: 'Ana Silva', resultado: 'Não', observacoes: '' },
           }),
         ]}
       />,
@@ -65,12 +65,12 @@ describe('VisitsTable (tabela de registos)', () => {
     expect(within(row1).getByText('Henrique Rocha')).toBeInTheDocument()
     expect(within(row1).getByText('931234567')).toBeInTheDocument()
     expect(within(row1).getByText('Rua da Esquina')).toBeInTheDocument()
-    expect(within(row1).getByText('Comprou')).toBeInTheDocument()
+    expect(within(row1).getByText('Sim')).toBeInTheDocument()
     expect(within(row1).getByText('Cliente interessado')).toBeInTheDocument()
 
     const row2 = rows[2]!
     expect(within(row2).getByText('Ana Silva')).toBeInTheDocument()
-    expect(within(row2).getByText('Voltar a contactar')).toBeInTheDocument()
+    expect(within(row2).getByText('Não')).toBeInTheDocument()
     // Observações vazias mostram "—"
     expect(within(row2).getByText('—')).toBeInTheDocument()
   })
@@ -134,6 +134,15 @@ describe('Toolbar — ordenação, exportação e email', () => {
     expect(select).toHaveValue('dataVisita:desc')
     fireEvent.change(select, { target: { value: 'nomeCliente:asc' } })
     expect(onSortChange).toHaveBeenCalledWith('nomeCliente', 'asc')
+  })
+
+  it('filtro Resultado é uma lista com Todos, Sim e Não', () => {
+    const onChange = vi.fn()
+    render(<Toolbar {...baseProps} onChange={onChange} />)
+    const select = screen.getByLabelText('Filtrar por resultado') as HTMLSelectElement
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['Todos', 'Sim', 'Não'])
+    fireEvent.change(select, { target: { value: 'Não' } })
+    expect(onChange).toHaveBeenCalledWith({ resultado: 'Não' })
   })
 
   it('botão “Exportar Excel” chama onExport e fica desativado sem registos', () => {

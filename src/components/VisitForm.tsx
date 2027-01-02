@@ -1,8 +1,16 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Field, Input, Textarea } from './ui'
+import { Field, Input, Select, Textarea } from './ui'
 import type { Visit, VisitPlain } from '../types'
-import { todayIso, validateDate, validatePhone, validateRequired } from '../lib/validation'
+import {
+  RESULTADOS,
+  isResultadoValido,
+  todayIso,
+  validateDate,
+  validatePhone,
+  validateRequired,
+  validateResultado,
+} from '../lib/validation'
 
 export function VisitForm({
   initial,
@@ -38,10 +46,16 @@ export function VisitForm({
     if (n) errs.nomeCliente = n
     const p = validatePhone(form.telefone)
     if (p) errs.telefone = p
+    const r = validateResultado(form.resultado)
+    if (r) errs.resultado = r
     setErrors(errs)
     if (Object.keys(errs).length > 0) return
     onSubmit({ ...form, nomeCliente: form.nomeCliente.trim() })
   }
+
+  // Registos antigos podem ter texto livre no Resultado: mantém-se visível ao
+  // editar (como opção "valor antigo"), mas novos registos só aceitam Sim/Não.
+  const legacyResultado = form.resultado !== '' && !isResultadoValido(form.resultado)
 
   return (
     <form id="visit-form" onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -86,14 +100,22 @@ export function VisitForm({
             placeholder="Morada"
           />
         </Field>
-        <Field label="Resultado" htmlFor="f-resultado">
-          <Input
+        <Field label="Resultado" htmlFor="f-resultado" error={errors.resultado}>
+          <Select
             id="f-resultado"
-            type="text"
             value={form.resultado}
             onChange={(e) => set('resultado', e.target.value)}
-            placeholder="Resultado da visita"
-          />
+          >
+            <option value="">Selecione…</option>
+            {RESULTADOS.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+            {legacyResultado ? (
+              <option value={form.resultado}>{form.resultado} (valor antigo)</option>
+            ) : null}
+          </Select>
         </Field>
       </div>
 

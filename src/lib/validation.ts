@@ -35,6 +35,19 @@ export function validateDate(value: string): string | undefined {
   return undefined
 }
 
+/** Escolhas únicas do campo Resultado (apenas Sim ou Não). */
+export const RESULTADOS = ['Sim', 'Não'] as const
+export type Resultado = (typeof RESULTADOS)[number]
+
+export function isResultadoValido(value: string): value is Resultado {
+  return (RESULTADOS as readonly string[]).includes(value)
+}
+
+export function validateResultado(value: string): string | undefined {
+  if (!value.trim()) return 'O resultado é obrigatório.'
+  return undefined
+}
+
 export const MIN_PASSWORD_LENGTH = 8
 
 /** Valida a nova palavra-passe (usada ao recuperar ou alterar a palavra-passe). */

@@ -71,7 +71,7 @@ O **backend Supabase está criado, configurado e testado** (projeto `gestao-visi
 
 ## Funcionalidades
 
-- Registo de visitas: **data**, **cliente**, **telefone**, **morada**, **resultado** e **observações** (várias linhas).
+- Registo de visitas: **data**, **cliente**, **telefone**, **morada**, **resultado** (lista com apenas duas escolhas: **Sim** ou **Não**; obrigatório) e **observações** (várias linhas). Registos antigos com texto livre no resultado continuam a ser apresentados e, ao editar, mantêm o valor como “(valor antigo)” até ser escolhido Sim/Não.
 - Consulta, adição, edição e eliminação por qualquer utilizador autorizado.
 - **Sincronização em tempo real** entre os três utilizadores (Fetch + Publish/Subscribe via Supabase Realtime/WebSockets), sem recarregar a página.
 - **Cifragem ponta-a-ponta** (AES-256-GCM + RSA-OAEP-256) — o servidor guarda apenas texto cifrado.
@@ -79,7 +79,7 @@ O **backend Supabase está criado, configurado e testado** (projeto `gestao-visi
 - **Menu do utilizador** (canto superior direito, após o login) com **“Alterar palavra-passe”** e **“Terminar sessão”**, e ecrã **“Definir nova palavra-passe”** quando se entra através de uma ligação de recuperação de email — sem afetar o E2EE (a chave de cifragem não é alterada).
 - Registos apresentados numa **tabela**: uma linha por visita e colunas Data, Cliente, Telefone, Morada, Resultado, Observações e Ações (editar/eliminar). Cabeçalhos ordenáveis (Data, Cliente, Resultado) e deslocamento horizontal em ecrãs estreitos.
 - **Paginação** no cliente: 10/25/50 registos por página (10 por omissão), barra com “A mostrar X–Y de Z registos”, botões Primeira/Anterior/Seguinte/Última e números de página (com elipses quando há muitas); volta à página 1 ao filtrar, ordenar ou mudar o tamanho de página, e ajusta-se automaticamente quando a lista encolhe. A exportação Excel e o envio por email incluem **todos os registos filtrados (todas as páginas)**, não apenas a página visível.
-- Pesquisa, filtros (data, cliente, resultado), ordenação (data, cliente, resultado, atualização), total de registos.
+- Pesquisa, filtros (data, cliente, resultado — lista Todos/Sim/Não), ordenação (data, cliente, resultado, atualização), total de registos.
 - **Exportar Excel (`.xlsx`)**: botão na barra de ferramentas que descarrega todos os registos filtrados e ordenados (todas as páginas, não só a página visível) num ficheiro Excel real (`visitas-AAAA-MM-DD.xlsx`, folha “Visitas”, cabeçalho fixo, filtro automático e colunas dimensionadas). O ficheiro é gerado **inteiramente no navegador** (ZIP + XML sem dependências externas, sem enviar dados para servidor nenhum). ⚠️ O ficheiro exportado contém os dados em **texto simples** — guarde-o em segurança e elimine-o quando já não precisar.
 - **Enviar por email**: botão que envia esse mesmo ficheiro Excel para o **email da conta com sessão iniciada** (o destinatário é obtido no servidor a partir da sessão — nunca é indicado pelo cliente). Pede confirmação prévia com aviso de que o ficheiro segue em texto simples. Usa a Edge Function `send-visits-email`, que valida sessão/perfil ativo, nome e assinatura do `.xlsx`, tamanho máximo (~5 MB) e aplica um intervalo mínimo de 1 minuto entre envios. Requer um fornecedor de email configurado (ver secção 6, ponto 4) e a função publicada (ver secção 10).
 - Indicadores de ligação e de sincronização, identificação do utilizador, modo claro/escuro.
@@ -510,7 +510,7 @@ npm run test:e2e    # Playwright contra a build em preview (ou E2E_BASE_URL)
 | Suite | Resultado |
 | --- | --- |
 | `tsc -b` (type-check) | ✅ 0 erros |
-| Vitest (`tests/crypto.test.ts`, `validation.test.ts`, `search.test.ts`, `visit-form.test.tsx`, `password-screens.test.tsx`, `user-menu.test.tsx`, `visits-table.test.tsx`, `pagination.test.tsx`, `xlsx.test.ts`, `email-export.test.ts`) | ✅ **62/62** em 10 ficheiros |
+| Vitest (`tests/crypto.test.ts`, `validation.test.ts`, `search.test.ts`, `visit-form.test.tsx`, `password-screens.test.tsx`, `user-menu.test.tsx`, `visits-table.test.tsx`, `pagination.test.tsx`, `xlsx.test.ts`, `email-export.test.ts`) | ✅ **67/67** em 10 ficheiros |
 | Vite build | ✅ `dist/` gerado (aviso informativo de chunk principal > 500 kB) |
 | Playwright E2E — projeto `chromium` (desktop), local (`vite preview`) | ✅ **4/4** (execução anterior, com os 4 primeiros testes) |
 | Playwright E2E — projeto `mobile-chrome` (Pixel 7), local (`vite preview`) | ✅ **4/4** (execução anterior, com os 4 primeiros testes) |

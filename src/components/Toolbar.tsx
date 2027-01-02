@@ -1,5 +1,6 @@
 import { ArrowDownWideNarrow, FileSpreadsheet, FilterX, Mail, Plus, Search, Users } from 'lucide-react'
 import { Button, Input, Select } from './ui'
+import { RESULTADOS } from '../lib/validation'
 import type { SortDirection, SortKey, VisitsFilter } from '../types'
 
 /** Opções de ordenação da grelha (valor = `chave:direção`). */
@@ -119,11 +120,18 @@ export function Toolbar({
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
             Resultado
-            <Input
+            <Select
               value={filter.resultado}
               onChange={(e) => onChange({ resultado: e.target.value })}
-              placeholder="Filtrar por resultado"
-            />
+              aria-label="Filtrar por resultado"
+            >
+              <option value="">Todos</option>
+              {RESULTADOS.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </Select>
           </label>
         </div>
 

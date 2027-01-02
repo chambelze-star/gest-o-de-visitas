@@ -40,9 +40,17 @@ describe('filterVisits', () => {
     expect(r.map((v) => v.id)).toEqual(['1'])
   })
 
-  it('filtra por resultado', () => {
+  it('filtra por resultado (correspondência exata, ignorando acentos)', () => {
     const r = filterVisits(lista, { ...base, resultado: 'reagendada' })
     expect(r.map((v) => v.id)).toEqual(['3'])
+    // Não faz correspondência parcial: "Sim" não apanha "Simples"
+    const simNao: Visit[] = [
+      visit({ id: 's', data: { nomeCliente: 'A', resultado: 'Sim' } }),
+      visit({ id: 'n', data: { nomeCliente: 'B', resultado: 'Não' } }),
+      visit({ id: 'x', data: { nomeCliente: 'C', resultado: 'Simples' } }),
+    ]
+    expect(filterVisits(simNao, { ...base, resultado: 'Sim' }).map((v) => v.id)).toEqual(['s'])
+    expect(filterVisits(simNao, { ...base, resultado: 'Não' }).map((v) => v.id)).toEqual(['n'])
   })
 
   it('pesquisa em todos os campos', () => {

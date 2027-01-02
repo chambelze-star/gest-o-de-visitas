@@ -20,7 +20,7 @@ export function filterVisits(visits: Visit[], filter: VisitsFilter): Visit[] {
     if (filter.dataInicio && v.data.dataVisita < filter.dataInicio) return false
     if (filter.dataFim && v.data.dataVisita > filter.dataFim) return false
     if (nome && !normalize(v.data.nomeCliente).includes(nome)) return false
-    if (resultado && !normalize(v.data.resultado).includes(resultado)) return false
+    if (resultado && normalize(v.data.resultado) !== resultado) return false
     if (q) {
       const haystack = normalize(
         [v.data.nomeCliente, v.data.morada, v.data.telefone, v.data.resultado, v.data.observacoes].join(' '),

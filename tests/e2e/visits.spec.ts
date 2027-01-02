@@ -97,7 +97,7 @@ async function addVisit(page: Page, name: string, extra: { resultado?: string; o
   await dlg.getByLabel('Nome do cliente').fill(name)
   await dlg.getByLabel('Telefone').fill('910 000 000')
   await dlg.getByLabel('Morada').fill('Rua de Teste 1')
-  if (extra.resultado) await dlg.getByLabel('Resultado').fill(extra.resultado)
+  if (extra.resultado) await dlg.getByLabel('Resultado').selectOption(extra.resultado)
   if (extra.observacoes) await dlg.getByLabel('Observações').fill(extra.observacoes)
   await dlg.getByRole('button', { name: 'Guardar' }).click()
   await expect(dlg).toHaveCount(0, { timeout: 15_000 })
@@ -110,13 +110,13 @@ test('administrador: inicialização, criação, pesquisa e persistência', asyn
   // Nome único por execução para não colidir com registos de execuções anteriores.
   const name = `Cliente de Teste E2E ${runId}`
   await addVisit(page, name, {
-    resultado: 'Visita agendada',
+    resultado: 'Sim',
     observacoes: 'Primeira linha\nSegunda linha',
   })
 
   await expect(rowFor(page, name).first()).toBeVisible({ timeout: 15_000 })
   await expect(rowFor(page, name).first()).toContainText('910 000 000')
-  await expect(rowFor(page, name).first()).toContainText('Visita agendada')
+  await expect(rowFor(page, name).first()).toContainText('Sim')
 
   // Pesquisa
   const search = page.getByLabel('Pesquisar')
@@ -143,7 +143,7 @@ test('sincronização em tempo real entre dois dispositivos', async ({ browser }
 
   // Criar em A -> aparece em B sem recarregar (WebSocket Realtime).
   const name = `Cliente Sync E2E ${runId}`
-  await addVisit(a, name, { resultado: 'Criado em A' })
+  await addVisit(a, name, { resultado: 'Sim' })
   await expect(rowFor(b, name).first()).toBeVisible({ timeout: 20_000 })
 
   // Editar em B -> A recebe a atualização.
@@ -151,10 +151,10 @@ test('sincronização em tempo real entre dois dispositivos', async ({ browser }
   await rowB.getByRole('button', { name: 'Editar' }).click()
   const dlgB = editDialog(b, 'Editar visita')
   await expect(dlgB).toBeVisible()
-  await dlgB.getByLabel('Resultado').fill('Atualizado em B')
+  await dlgB.getByLabel('Resultado').selectOption('Não')
   await dlgB.getByRole('button', { name: 'Guardar' }).click()
   await expect(dlgB).toHaveCount(0, { timeout: 15_000 })
-  await expect(rowFor(a, name).first()).toContainText('Atualizado em B', { timeout: 20_000 })
+  await expect(rowFor(a, name).first()).toContainText('Não', { timeout: 20_000 })
 
   // Eliminar em A -> desaparece em B.
   await rowFor(a, name).first().getByRole('button', { name: 'Eliminar' }).click()
@@ -173,7 +173,7 @@ test('edição simultânea: conflito detetado e resolução por substituição',
   const b = ctxB.pages()[0]!
 
   const name = `Cliente Conflito E2E ${runId}`
-  await addVisit(a, name, { resultado: 'Original' })
+  await addVisit(a, name, { resultado: 'Sim' })
   await expect(rowFor(b, name).first()).toBeVisible({ timeout: 20_000 })
 
   // Ambos abrem o formulário de edição (mesma versão).
@@ -184,15 +184,15 @@ test('edição simultânea: conflito detetado e resolução por substituição',
   await expect(dlgA).toBeVisible()
   await expect(dlgB).toBeVisible()
 
-  // A grava primeiro (versão 2).
-  await dlgA.getByLabel('Resultado').fill('Gravado por A')
+  // A grava primeiro (versão 2): Sim -> Não.
+  await dlgA.getByLabel('Resultado').selectOption('Não')
   await dlgA.getByRole('button', { name: 'Guardar' }).click()
   await expect(dlgA).toHaveCount(0, { timeout: 15_000 })
-  await expect(rowFor(a, name).first()).toContainText('Gravado por A', { timeout: 15_000 })
-  await expect(rowFor(b, name).first()).toContainText('Gravado por A', { timeout: 20_000 })
+  await expect(rowFor(a, name).first()).toContainText('Não', { timeout: 15_000 })
+  await expect(rowFor(b, name).first()).toContainText('Não', { timeout: 20_000 })
 
   // B grava com a versão antiga -> conflito.
-  await dlgB.getByLabel('Resultado').fill('Gravado por B')
+  await dlgB.getByLabel('Resultado').selectOption('Sim')
   await dlgB.getByRole('button', { name: 'Guardar' }).click()
   const conflict = b.getByRole('dialog', { name: 'Conflito de edição' })
   await expect(conflict).toBeVisible({ timeout: 15_000 })
@@ -200,8 +200,8 @@ test('edição simultânea: conflito detetado e resolução por substituição',
   await conflict.getByRole('button', { name: 'Substituir com a minha edição' }).click()
   await expect(conflict).toHaveCount(0, { timeout: 15_000 })
   await expect(dlgB).toHaveCount(0, { timeout: 15_000 })
-  await expect(rowFor(b, name).first()).toContainText('Gravado por B', { timeout: 15_000 })
-  await expect(rowFor(a, name).first()).toContainText('Gravado por B', { timeout: 20_000 })
+  await expect(rowFor(b, name).first()).toContainText('Sim', { timeout: 15_000 })
+  await expect(rowFor(a, name).first()).toContainText('Sim', { timeout: 20_000 })
 
   await ctxA.close()
   await ctxB.close()
@@ -212,7 +212,7 @@ test('exportação: descarrega ficheiro Excel (.xlsx) com os registos apresentad
   await reachVisits(page)
 
   const name = `Cliente Export E2E ${runId}`
-  await addVisit(page, name, { resultado: 'Para exportar', observacoes: 'Linha A\nLinha B' })
+  await addVisit(page, name, { resultado: 'Sim', observacoes: 'Linha A\nLinha B' })
   await expect(rowFor(page, name).first()).toBeVisible({ timeout: 15_000 })
 
   const [download] = await Promise.all([
@@ -232,7 +232,7 @@ test('exportação: descarrega ficheiro Excel (.xlsx) com os registos apresentad
   // A folha é guardada sem compressão: os valores exportados aparecem no ficheiro.
   expect(raw).toContain('Data da visita')
   expect(raw).toContain(name)
-  expect(raw).toContain('Para exportar')
+  expect(raw).toContain('>Sim</t>')
   expect(raw).toContain('Linha A\nLinha B')
 })
 
