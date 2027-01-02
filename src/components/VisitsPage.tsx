@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { Toolbar } from './Toolbar'
 import { VisitsTable } from './VisitsTable'
+import { Pagination } from './Pagination'
+import { DEFAULT_PAGE_SIZE, paginate } from '../lib/pagination'
 import { VisitForm } from './VisitForm'
 import { ConfirmDialog } from './ConfirmDialog'
 import { AdminPanel } from './AdminPanel'
@@ -37,6 +39,8 @@ export function VisitsPage({
   const [filter, setFilter] = useState<VisitsFilter>(EMPTY_FILTER)
   const [sortKey, setSortKey] = useState<SortKey>('dataVisita')
   const [sortDir, setSortDir] = useState<SortDirection>('desc')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE)
 
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState<Visit | null>(null)
@@ -78,10 +82,17 @@ export function VisitsPage({
     () => sortVisits(filtered, sortKey, sortDir),
     [filtered, sortKey, sortDir],
   )
+  const paginated = useMemo(() => paginate(sorted, page, pageSize), [sorted, page, pageSize])
+
+  // Se a lista encolher (eliminação, filtro), manter a página dentro dos limites.
+  useEffect(() => {
+    if (paginated.page !== page) setPage(paginated.page)
+  }, [paginated.page, page])
 
   function changeSort(key: SortKey, dir: SortDirection) {
     setSortKey(key)
     setSortDir(dir)
+    setPage(1)
   }
 
   /** Clique no cabeçalho da coluna: alterna a direção se já for a coluna ativa. */
@@ -92,6 +103,7 @@ export function VisitsPage({
       setSortKey(key)
       setSortDir(key === 'dataVisita' || key === 'updatedAt' ? 'desc' : 'asc')
     }
+    setPage(1)
   }
 
   function openNew() {
@@ -169,8 +181,14 @@ export function VisitsPage({
     <div className="flex flex-col gap-4">
       <Toolbar
         filter={filter}
-        onChange={(patch) => setFilter((f) => ({ ...f, ...patch }))}
-        onClear={() => setFilter(EMPTY_FILTER)}
+        onChange={(patch) => {
+          setFilter((f) => ({ ...f, ...patch }))
+          setPage(1)
+        }}
+        onClear={() => {
+          setFilter(EMPTY_FILTER)
+          setPage(1)
+        }}
         total={model.visits.length}
         filtered={sorted.length}
         sortKey={sortKey}
@@ -224,12 +242,26 @@ export function VisitsPage({
       {model.loading ? <Spinner label="A carregar registos…" /> : null}
 
       <VisitsTable
-        visits={sorted}
+        visits={paginated.items}
         sortKey={sortKey}
         sortDir={sortDir}
         onSort={toggleSort}
         onEdit={openEdit}
         onDelete={setDeleting}
+      />
+
+      <Pagination
+        page={paginated.page}
+        pageCount={paginated.pageCount}
+        pageSize={pageSize}
+        total={paginated.total}
+        from={paginated.from}
+        to={paginated.to}
+        onPageChange={setPage}
+        onPageSizeChange={(n) => {
+          setPageSize(n)
+          setPage(1)
+        }}
       />
 
       {/* Formulário (adicionar/editar) */}
@@ -255,7 +287,7 @@ export function VisitsPage({
       <ConfirmDialog
         open={emailOpen}
         title="Enviar grelha por email"
-        message={`Vai enviar um ficheiro Excel (.xlsx) com ${sorted.length} ${sorted.length === 1 ? 'registo' : 'registos'} (os que estão apresentados na grelha) para o email da sua conta: ${userEmail}. Atenção: o ficheiro contém os dados em texto simples e o email não é cifrado ponta-a-ponta — quem tiver acesso à caixa de correio poderá ler os dados.`}
+        message={`Vai enviar um ficheiro Excel (.xlsx) com ${sorted.length} ${sorted.length === 1 ? 'registo' : 'registos'} (resultado dos filtros atuais, em todas as páginas) para o email da sua conta: ${userEmail}. Atenção: o ficheiro contém os dados em texto simples e o email não é cifrado ponta-a-ponta — quem tiver acesso à caixa de correio poderá ler os dados.`}
         confirmLabel="Enviar para o meu email"
         tone="primary"
         busy={emailBusy}

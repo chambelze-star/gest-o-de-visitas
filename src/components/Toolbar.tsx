@@ -63,7 +63,7 @@ export function Toolbar({
           variant="secondary"
           onClick={onExport}
           disabled={filtered === 0}
-          title="Descarrega um ficheiro Excel (.xlsx) com os registos apresentados. O ficheiro contém os dados em texto simples — guarde-o em segurança."
+          title="Descarrega um ficheiro Excel (.xlsx) com os registos filtrados (todas as páginas). O ficheiro contém os dados em texto simples — guarde-o em segurança."
         >
           <FileSpreadsheet className="size-4" />
           Exportar Excel
@@ -72,7 +72,7 @@ export function Toolbar({
           variant="secondary"
           onClick={onEmail}
           disabled={filtered === 0}
-          title="Envia um ficheiro Excel (.xlsx) com os registos apresentados para o email da sua conta. O ficheiro segue em texto simples (fora do E2EE)."
+          title="Envia um ficheiro Excel (.xlsx) com os registos filtrados (todas as páginas) para o email da sua conta. O ficheiro segue em texto simples (fora do E2EE)."
         >
           <Mail className="size-4" />
           Enviar por email
